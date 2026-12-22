@@ -18,9 +18,10 @@
   import Config from './telas/Config.svelte'
   import Fim from './telas/Fim.svelte'
   import Registrar from './telas/Registrar.svelte'
+  import Riscar from './telas/Riscar.svelte'
   import Troca from './telas/Troca.svelte'
   import {
-    app, atual, aVigiar, avisar, daTela, escrever, gravarPendentes, lerSteam, matiz, mudarAtalho, mudarTema, nomeJogando,
+    app, atual, aVigiar, avisar, daTela, escrever, gravarPendentes, lerSteam, matiz, mudarAtalho, mudarTelaPrint, mudarTema, nomeJogando,
     procurarAtualizacao, programasMudaram, pulsar, recarregar, registrar, steamMudou, tentar,
   } from './lib/estado.svelte'
 
@@ -71,6 +72,7 @@
     // Notas mudadas em outro editor (ou pelo OneDrive) aparecem ao voltar.
     const foco = () => void recarregar()
     window.addEventListener('focus', foco)
+    void mudarTelaPrint(app.telaPrint)
     void mudarAtalho('print', app.atalhos.print.atalho)
     void mudarAtalho('anotar', app.atalhos.anotar.atalho)
     const momento = listen<Momento>('momento-novo', async (e) => {
@@ -121,7 +123,10 @@
   function tecla(e: KeyboardEvent) {
     if (!e.ctrlKey || e.altKey || e.shiftKey) return
     const k = e.key.toLowerCase()
-    if (k === 'k') {
+    // Riscando uma foto, nenhum atalho troca a página por baixo.
+    if (app.riscar) {
+      if ('knrpfg'.includes(k)) e.preventDefault()
+    } else if (k === 'k') {
       e.preventDefault()
       if (!app.captura && app.ficha === null) app.paleta = !app.paleta
     } else if (k === 'n') {
@@ -171,6 +176,7 @@
     {#if app.ficha !== null}<Ficha id={app.ficha} />{/if}
     {#if app.troca !== null}<Troca destino={app.troca} />{/if}
   {/if}
+  {#if app.riscar}<Riscar {...app.riscar} />{/if}
   {#if app.bib && app.captura}<Captura />{/if}
   {#if app.voz.baixando !== null}
     <div class="voz" role="status">{tx('Baixando o reconhecimento de voz, {n}%', { n: app.voz.baixando })}</div>

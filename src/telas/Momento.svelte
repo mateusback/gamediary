@@ -38,7 +38,7 @@
   const MAXIMO = 300_000
   const FAISCAS = 12
   const VOO = 620
-  const CONGELA = 380
+  const CONGELA = 190
   const MOLA = 'cubic-bezier(0.34, 1.56, 0.64, 1)'
   const SAI = 'cubic-bezier(0.22, 1, 0.36, 1)'
 
@@ -54,10 +54,10 @@
 
   /** O congelamento: clarão, a tela vira foto e segura um instante. */
   async function congelar() {
-    void mexe(um('.clarao'), [{ opacity: 0.9 }, { opacity: 0 }], { duration: 320, easing: 'ease-out' })
-    void mexe(um('.sombra'), [{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' })
-    void mexe(um('.f0 .foto'), [{ transform: 'scale(1)' }, { transform: 'scale(0.93)' }], { duration: 260, easing: SAI })
-    void mexe(um('.f0 .borda'), [{ opacity: 0 }, { opacity: 1 }], { duration: 120 })
+    void mexe(um('.clarao'), [{ opacity: 0.9 }, { opacity: 0 }], { duration: 160, easing: 'ease-out' })
+    void mexe(um('.sombra'), [{ opacity: 0 }, { opacity: 1 }], { duration: 80, easing: 'ease-out' })
+    void mexe(um('.f0 .foto'), [{ transform: 'scale(1)' }, { transform: 'scale(0.93)' }], { duration: 130, easing: SAI })
+    void mexe(um('.f0 .borda'), [{ opacity: 0 }, { opacity: 1 }], { duration: 60 })
     void mexe(bolinha, [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: 420, delay: 160, easing: MOLA })
     await dormir(calmo() ? 200 : CONGELA)
   }

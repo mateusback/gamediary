@@ -110,6 +110,10 @@ export const EN = {
   'Aperte as teclas': 'Press the keys', 'Esc cancela, Backspace desliga': 'Esc cancels, Backspace turns it off',
   'Junte Ctrl ou Alt, ou use uma tecla F': 'Add Ctrl or Alt, or use an F key', 'Experimentar': 'Try it',
   'Aperte no meio do jogo, fale, e aperte de novo para guardar no diário': 'Press it mid-game, talk, and press again to save it to the diary',
+  'Tela do print': 'Screen to capture', 'A tela do jogo': "The game's screen", 'Tela {n}': 'Screen {n}', 'principal': 'main', 'Tela desligada': 'Disconnected screen',
+  'Sai da tela em que o jogo estiver': 'Captures whichever screen the game is on',
+  'Sai sempre desta tela. A contagem é da esquerda para a direita': 'Always captures this screen. They are numbered from left to right',
+  'Não achei a tela escolhida. Enquanto isso, uso a do jogo': "I can't find the screen you picked. Until it's back, I'll use the game's",
   '{atalho} tira um print e grava a sua voz por cima': '{atalho} takes a screenshot and records your voice over it',
   'Prints desta sessão': 'Screenshots from this session',
   'Fale, ou aperte {atalho}': 'Talk, or press {atalho}', '{atalho} para guardar': '{atalho} to save', 'Fale, eu guardo quando você parar': "Talk, I'll save when you stop",
@@ -118,6 +122,15 @@ export const EN = {
   'O print saiu preto': 'The screenshot came out black', 'Deixe o jogo em janela sem bordas': 'Set the game to borderless window',
   'Não consegui guardar': "Couldn't save it", 'O print ficou na pasta Anexos': 'The screenshot is in the Anexos folder',
   'Escolha um jogo primeiro. O print ficou na pasta Anexos': 'Pick a game first. The screenshot is in the Anexos folder',
+
+  // Riscar a foto
+  'Riscar': 'Draw', 'Desenhar por cima da foto': 'Draw on top of the photo', 'Riscar a foto': 'Draw on the photo',
+  'Ferramenta': 'Tool', 'Caneta': 'Pen', 'Círculo': 'Circle', 'Seta': 'Arrow',
+  'Cor': 'Color', 'Vermelho': 'Red', 'Amarelo': 'Yellow', 'Azul': 'Blue', 'Branco': 'White',
+  'O original continua na pasta Anexos': 'The original stays in the Anexos folder',
+  'Jogar fora os riscos?': 'Discard your drawing?', 'Jogar fora': 'Discard', 'Continuar riscando': 'Keep drawing',
+  'Não consegui abrir a foto': "Couldn't open the photo", 'Não consegui guardar a foto riscada': "Couldn't save the drawing",
+  'A foto saiu da nota. A riscada ficou na pasta Anexos': 'The photo is no longer in the note. The drawn version is in the Anexos folder',
 
   // Trocar de jogo
   'Antes de sair de {nome}': 'Before you leave {nome}', 'Seu próximo passo é': 'Your next step is', 'O que houve': 'What happened?',

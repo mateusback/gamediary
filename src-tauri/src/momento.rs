@@ -6,15 +6,16 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::webview::{PermissionKind, PermissionResponse};
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
-use windows_sys::Win32::Foundation::RECT;
+use windows_sys::core::BOOL;
+use windows_sys::Win32::Foundation::{LPARAM, RECT};
 use windows_sys::Win32::Graphics::Gdi::{
-    BitBlt, CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, GdiFlush, GetDC, GetMonitorInfoW,
-    MonitorFromWindow, ReleaseDC, SelectObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, MONITORINFO,
-    MONITOR_DEFAULTTOPRIMARY, SRCCOPY,
+    BitBlt, CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, EnumDisplayDevicesW, EnumDisplayMonitors,
+    GdiFlush, GetDC, GetMonitorInfoW, MonitorFromWindow, ReleaseDC, SelectObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB,
+    DIB_RGB_COLORS, DISPLAY_DEVICEW, HDC, HMONITOR, MONITORINFO, MONITORINFOEXW, MONITOR_DEFAULTTOPRIMARY, SRCCOPY,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GetForegroundWindow, GetWindowLongPtrW, SetPropW, SetWindowLongPtrW, SetWindowPos, ShowWindow, GWL_EXSTYLE, HWND_TOPMOST,
-    SWP_NOACTIVATE, SWP_SHOWWINDOW, SW_HIDE, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
+    GetForegroundWindow, GetWindowLongPtrW, SetPropW, SetWindowLongPtrW, SetWindowPos, ShowWindow,
+    EDD_GET_DEVICE_INTERFACE_NAME, GWL_EXSTYLE, HWND_TOPMOST, SWP_NOACTIVATE, SWP_SHOWWINDOW, SW_HIDE, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
 };
 
 pub const JANELA: &str = "momento";
@@ -44,6 +45,8 @@ pub struct Momento {
     atual: Mutex<Atual>,
     /// Duas chamadas juntas não podem criar a janela duas vezes.
     criando: Mutex<()>,
+    /// O `id` da tela escolhida para o print. Vazio: a tela em que o jogo está.
+    tela: Mutex<String>,
 }
 
 fn trava<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -61,6 +64,69 @@ fn monitor() -> Res<RECT> {
         }
         Ok(i.rcMonitor)
     }
+}
+
+#[derive(serde::Serialize)]
+pub struct Tela {
+    /// O nome do aparelho no Windows, que continua o mesmo depois de reiniciar.
+    id: String,
+    largura: i32,
+    altura: i32,
+    principal: bool,
+    #[serde(skip)]
+    area: RECT,
+}
+
+/// As telas ligadas agora, da esquerda para a direita.
+pub fn telas() -> Vec<Tela> {
+    const PRINCIPAL: u32 = 1; // MONITORINFOF_PRIMARY
+    unsafe extern "system" fn juntar(m: HMONITOR, _: HDC, _: *mut RECT, lista: LPARAM) -> BOOL {
+        // SAFETY: `lista` é o Vec de `telas`, vivo e só nosso durante a chamada.
+        unsafe { (*(lista as *mut Vec<HMONITOR>)).push(m) };
+        1
+    }
+    let texto = |t: &[u16]| String::from_utf16_lossy(&t[..t.iter().position(|c| *c == 0).unwrap_or(t.len())]);
+    let mut achados: Vec<HMONITOR> = vec![];
+    // SAFETY: o Windows chama `juntar` só até a função voltar.
+    unsafe { EnumDisplayMonitors(std::ptr::null_mut(), std::ptr::null(), Some(juntar), &mut achados as *mut _ as LPARAM) };
+    let mut v: Vec<Tela> = achados
+        .into_iter()
+        .filter_map(|m| {
+            // SAFETY: só leitura, com o tamanho de cada estrutura no campo que o Windows pede.
+            unsafe {
+                let mut i: MONITORINFOEXW = std::mem::zeroed();
+                i.monitorInfo.cbSize = size_of::<MONITORINFOEXW>() as u32;
+                if GetMonitorInfoW(m, &mut i as *mut _ as *mut MONITORINFO) == 0 {
+                    return None;
+                }
+                let mut d: DISPLAY_DEVICEW = std::mem::zeroed();
+                d.cb = size_of::<DISPLAY_DEVICEW>() as u32;
+                let deu = EnumDisplayDevicesW(i.szDevice.as_ptr(), 0, &mut d, EDD_GET_DEVICE_INTERFACE_NAME) != 0;
+                let id = if deu && d.DeviceID[0] != 0 { texto(&d.DeviceID) } else { texto(&i.szDevice) };
+                let area = i.monitorInfo.rcMonitor;
+                Some(Tela {
+                    id,
+                    largura: area.right - area.left,
+                    altura: area.bottom - area.top,
+                    principal: i.monitorInfo.dwFlags & PRINCIPAL != 0,
+                    area,
+                })
+            }
+        })
+        .collect();
+    v.sort_by_key(|t| (t.area.left, t.area.top));
+    v
+}
+
+pub fn mudar_tela(app: &AppHandle, id: String) {
+    *trava(&app.state::<Momento>().tela) = id;
+}
+
+/// A tela do print: a escolhida ou, sem escolha ou com ela desligada, a do jogo.
+fn do_print(app: &AppHandle) -> Res<RECT> {
+    let id = trava(&app.state::<Momento>().tela).clone();
+    let escolhida = if id.is_empty() { None } else { telas().into_iter().find(|t| t.id == id) };
+    escolhida.map_or_else(monitor, |t| Ok(t.area))
 }
 
 fn cabecalho(largura: u32, altura: u32) -> Vec<u8> {
@@ -197,7 +263,7 @@ pub fn apertou(app: &AppHandle) {
 }
 
 fn tirar(app: &AppHandle) -> Res<()> {
-    let r = monitor()?;
+    let r = do_print(app)?;
     let q = capturar(&r)?;
     {
         let estado = app.state::<Momento>();
@@ -275,6 +341,16 @@ pub fn fim(app: &AppHandle) {
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn telas_com_id_e_tamanho() {
+        let v = telas();
+        for (n, t) in v.iter().enumerate() {
+            assert!(!t.id.is_empty() && t.largura > 0 && t.altura > 0);
+            assert!(v[..n].iter().all(|o| o.id != t.id), "id repetido: {}", t.id);
+        }
+        assert!(v.is_empty() || v.iter().filter(|t| t.principal).count() == 1);
+    }
 
     #[test]
     fn quadro_vira_bmp_e_jpeg() {

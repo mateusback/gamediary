@@ -13,7 +13,7 @@ import { untrack } from 'svelte'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { api, type Previa } from './api'
 import { criarTocador } from './audio'
-import { blocoEm, cartoes, colarBlocos, ehAnexo, escreverPerto, folha, LINK, mover, ocupar, pegar, reservar, selecionar, soltar, tirarLinha } from './blocos'
+import { blocoEm, cartoes, colarBlocos, ehAnexo, escreverPerto, folha, LINK, mover, ocupar, pegar, reservar, selecionar, soltar, tirarLinha, trocarAnexo } from './blocos'
 import { abrirJogoPorNome, anexo, app, avisar, tentar } from './estado.svelte'
 import { dataCurta, diaISO } from './formato'
 import { falando, rotuloVoz, transcrever } from './voz'
@@ -118,6 +118,17 @@ class Anexo extends WidgetType {
       })
       v.tabIndex = 0
     } else {
+      // Um GIF riscado perderia o movimento.
+      const riscar = /\.gif$/i.test(this.nome) ? null : botao(tx('Riscar'), tx('Desenhar por cima da foto'), () => {
+        const pos = onde()
+        app.riscar = {
+          nome: this.nome,
+          trocar: (novo) => {
+            if (view.dom.isConnected && trocarAnexo(view, this.nome, novo, pos)) setTimeout(() => view.focus())
+            else avisar(tx('A foto saiu da nota. A riscada ficou na pasta Anexos'), true)
+          },
+        }
+      })
       const img = document.createElement('img')
       img.alt = tx('Foto {nome}', { nome: this.nome })
       img.draggable = false
@@ -128,6 +139,7 @@ class Anexo extends WidgetType {
         const aviso = document.createElement('span')
         aviso.textContent = tx('Imagem não encontrada: {nome}', { nome: this.nome })
         img.replaceWith(aviso)
+        riscar?.remove()
         caixa.classList.add('cm-sumiu')
         view.requestMeasure()
       }

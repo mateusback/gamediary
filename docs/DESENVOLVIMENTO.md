@@ -54,12 +54,13 @@ Os dois com Ctrl Alt podem ser trocados em Configurações.
 - `src-tauri/src/link.rs`: prévia dos links colados, guardada em `Previas` no diário
 - `src/lib/editor.ts`: editor de Markdown ao vivo
 - `src/lib/blocos.ts`: a nota como folha, em que foto, áudio e texto trocam de lugar
+- `src/lib/riscos.ts` e `src/telas/Riscar.svelte`: caneta, círculo e seta por cima da foto. A riscada é um anexo novo, e a nota passa a apontar para ela
 - `src/telas/`: as telas
 - `src/lib/ingles.ts` e `src/lib/idioma.ts`: a interface em inglês
 
 ## O print com a voz
 
-O atalho chama `momento::apertou`, que copia a tela do monitor em que o jogo está e mostra a janela `momento`: transparente, por cima de tudo, sem foco e sem receber cliques.
+O atalho chama `momento::apertou`, que copia a tela do monitor em que o jogo está, ou do escolhido em Configurações, e mostra a janela `momento`: transparente, por cima de tudo, sem foco e sem receber cliques.
 A página dela congela o quadro, faz a foto voar até a bolinha e grava. Apertar de novo guarda; 6 segundos sem fala guardam só o print, e 12 segundos de pausa encerram a gravação.
 A janela principal decide o destino: a sessão em andamento, a folha do fim da sessão ou a página de hoje do jogo.
 A fala só vira texto depois que o jogo fecha, para não disputar o processador com ele.
@@ -85,6 +86,7 @@ Nomes de arquivo, pasta e valores do cabeçalho das notas (`status`, `como_foi`)
     node testes/blocos.mjs
     node testes/app.mjs <target>/debug/gamediary.exe
     node testes/folha.mjs <target>/debug/gamediary.exe
+    node testes/riscar.mjs <target>/debug/gamediary.exe
     node testes/calendario.mjs <target>/debug/gamediary.exe
     node testes/links.mjs <target>/debug/gamediary.exe
     node testes/programas.mjs <target>/debug/gamediary.exe

@@ -447,6 +447,16 @@ fn momento_tirar(app: AppHandle) {
 }
 
 #[tauri::command(async)]
+fn momento_telas() -> Vec<momento::Tela> {
+    momento::telas()
+}
+
+#[tauri::command]
+fn momento_mudar_tela(app: AppHandle, id: String) {
+    momento::mudar_tela(&app, id);
+}
+
+#[tauri::command(async)]
 fn momento_preparar(app: AppHandle) -> Res<()> {
     momento::preparar(&app).map(|_| ())
 }
@@ -606,7 +616,7 @@ pub fn run() {
             com_windows, mudar_com_windows, buscar_previa, previas_guardadas, esquecer_previa,
             vigiar_programas, programas_abertos, xbox_buscar, xbox_artes, juntar_no_fim,
             mudar_atalho, momento_tirar, momento_preparar, momento_quadro, momento_foto, momento_fim,
-            momento_perguntar, momento_pergunta
+            momento_perguntar, momento_pergunta, momento_telas, momento_mudar_tela
         ])
         .build(tauri::generate_context!())
         .expect("erro ao abrir o Gamediary")
