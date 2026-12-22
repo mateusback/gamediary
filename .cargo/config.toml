@@ -1,0 +1,3 @@
+# O projeto vive dentro do OneDrive: a compilação (vários GB) fica fora dele.
+[build]
+target-dir = "C:/Users/mateu/.cargo-target/gamediary"

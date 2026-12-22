@@ -1,0 +1,10 @@
+Motor de transcrição do Gamediary. Roda no PC, sem internet.
+
+whisper.cpp b5907 (licença MIT, https://github.com/ggml-org/whisper.cpp)
+  de whisper-bin-x64.zip, sha256 ecca07b277d943e9b9f4712856a144b857271a6b333104e511e1988e80db582b
+  Só o necessário para o whisper-cli. O manifesto do whisper-cli.exe foi alterado com mt.exe
+  para declarar activeCodePage UTF-8: sem isso, os acentos da opção --prompt chegam estragados.
+
+silero.bin: detector de voz Silero v5.1.2 (licença MIT, https://huggingface.co/ggml-org/whisper-vad)
+
+O modelo ggml-small-q8_0 (264 MB) é baixado pelo app no primeiro uso.

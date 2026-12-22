@@ -1,0 +1,128 @@
+<script lang="ts">
+  import { onMount } from 'svelte'
+  import { api } from './lib/api'
+  import { listen } from '@tauri-apps/api/event'
+  import { getCurrentWindow } from '@tauri-apps/api/window'
+  import Lateral from './telas/Lateral.svelte'
+  import Continuar from './telas/Continuar.svelte'
+  import Jogo from './telas/Jogo.svelte'
+  import Sessao from './telas/Sessao.svelte'
+  import ParaFazer from './telas/ParaFazer.svelte'
+  import Captura from './telas/Captura.svelte'
+  import Paleta from './telas/Paleta.svelte'
+  import Ficha from './telas/Ficha.svelte'
+  import EmJogo from './telas/EmJogo.svelte'
+  import Fim from './telas/Fim.svelte'
+  import Troca from './telas/Troca.svelte'
+  import {
+    app, atual, daTela, escrever, gravarPendentes, lerSteam, matiz, pulsar, recarregar, steamMudou,
+  } from './lib/estado.svelte'
+
+  onMount(() => {
+    void recarregar().then(async () => {
+      void lerSteam()
+      void api.vozPronta().then((v) => (app.voz.pronta = v))
+      await steamMudou(await api.steamRodando(), true)
+    })
+    const relogio = setInterval(pulsar, 1000)
+    const steam = listen<number>('steam', (e) => void steamMudou(e.payload))
+    // Notas mudadas em outro editor (ou pelo OneDrive) aparecem ao voltar.
+    const foco = () => void recarregar()
+    window.addEventListener('focus', foco)
+    const captura = listen('captura', () => abrirCaptura())
+    const baixando = listen<number>('voz-baixando', (e) => (app.voz.baixando = e.payload))
+    const janela = getCurrentWindow()
+    const fechar = janela.onCloseRequested(async (e) => {
+      if (!(await gravarPendentes())) e.preventDefault()
+    })
+    return () => {
+      clearInterval(relogio)
+      window.removeEventListener('focus', foco)
+      void captura.then((f) => f())
+      void steam.then((f) => f())
+      void baixando.then((f) => f())
+      void fechar.then((f) => f())
+    }
+  })
+
+  function abrirCaptura() {
+    if (app.ficha !== null || app.troca !== null) return
+    app.paleta = false
+    app.captura = true
+  }
+
+  function tecla(e: KeyboardEvent) {
+    if (!e.ctrlKey || e.altKey || e.shiftKey) return
+    const k = e.key.toLowerCase()
+    if (k === 'k') {
+      e.preventDefault()
+      if (!app.captura && app.ficha === null) app.paleta = !app.paleta
+    } else if (k === 'n') {
+      e.preventDefault()
+      const j = daTela() ?? atual()
+      if (j) void escrever(j.id)
+      else app.ficha = 'novo'
+    } else if (['r', 'p', 'f', 'g'].includes(k)) {
+      // Atalhos de navegador que recarregariam a página ou abririam a impressão.
+      e.preventDefault()
+      if (k === 'f') app.paleta = true
+    }
+  }
+
+  const jogando = $derived(!!app.relogio && !app.relogio.fim && app.tela.tipo === 'continuar')
+  const cor = $derived(app.tela.tipo === 'fazer' ? 78 : matiz(daTela() ?? atual()))
+</script>
+
+<svelte:window onkeydown={tecla} ondragover={(e) => e.preventDefault()} ondrop={(e) => e.preventDefault()} />
+
+<div class="app" style:--h={app.bib?.jogos.length ? cor : 78}>
+  {#if app.bib && app.relogio?.fim}
+    <main><Fim /></main>
+  {:else if app.bib}
+    {#if !jogando}<Lateral />{/if}
+    <main>
+      {#if app.tela.tipo === 'jogo'}
+        {#key app.tela.jogo}<Jogo id={app.tela.jogo} />{/key}
+      {:else if app.tela.tipo === 'sessao'}
+        {#key app.tela.jogo + '/' + app.tela.sessao}
+          <Sessao jogo={app.tela.jogo} id={app.tela.sessao} />
+        {/key}
+      {:else if app.tela.tipo === 'fazer'}
+        <ParaFazer />
+      {:else if jogando}
+        <EmJogo />
+      {:else}
+        <Continuar />
+      {/if}
+    </main>
+    {#if app.paleta}<Paleta />{/if}
+    {#if app.ficha !== null}<Ficha id={app.ficha} />{/if}
+    {#if app.troca !== null}<Troca destino={app.troca} />{/if}
+  {/if}
+  {#if app.bib && app.captura}<Captura />{/if}
+  {#if app.voz.baixando !== null}
+    <div class="voz" role="status">Baixando o reconhecimento de voz, {app.voz.baixando}%</div>
+  {:else if app.voz.fila}
+    <div class="voz" role="status">Escrevendo o que você falou</div>
+  {/if}
+  {#if app.aviso}
+    <div class={['aviso', { erro: app.aviso.erro }]} role="status" popover="manual" {@attach (el) => el.showPopover()}>
+      {app.aviso.texto}
+    </div>
+  {/if}
+</div>
+
+<style>
+  .app { display: flex; height: 100%; }
+  main { flex: 1; min-width: 0; overflow-y: auto; }
+  .aviso {
+    position: fixed; inset: auto auto 24px 50%; transform: translateX(-50%); border: 0; color: var(--texto);
+    padding: 12px 16px; border-radius: 10px; background: var(--alto); font-size: 14px; line-height: 20px;
+    box-shadow: inset 0 0 0 1px var(--fio), 0 8px 24px rgb(0 0 0 / 0.4); max-width: 520px;
+  }
+  .voz {
+    position: fixed; right: 24px; bottom: 24px; padding: 8px 12px; border-radius: 8px; font-size: 13px; line-height: 20px;
+    background: var(--alto); color: var(--suave); box-shadow: inset 0 0 0 1px var(--fio); font-variant-numeric: tabular-nums;
+  }
+  .erro { color: var(--erro); }
+</style>

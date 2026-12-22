@@ -1,0 +1,333 @@
+mod cofre;
+mod steam;
+mod steam_local;
+mod voz;
+
+use cofre::{gravar, Achado, Biblioteca, Cofre, DadosJogo, Fim, Res, SessaoAberta};
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use tauri::ipc::{InvokeBody, Request};
+use tauri::{AppHandle, Emitter, Manager, State};
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+
+/// O cadeado também põe as gravações em fila, uma de cada vez.
+struct Estado(Mutex<Cofre>);
+
+impl Estado {
+    fn com<T>(&self, f: impl FnOnce(&Cofre) -> Res<T>) -> Res<T> {
+        f(&self.0.lock().unwrap_or_else(|e| e.into_inner()))
+    }
+}
+
+type E<'a> = State<'a, Estado>;
+
+#[tauri::command(async)]
+fn biblioteca(e: E) -> Res<Biblioteca> {
+    e.com(|c| c.biblioteca())
+}
+
+#[tauri::command(async)]
+fn criar_jogo(e: E, dados: DadosJogo) -> Res<String> {
+    e.com(|c| c.criar_jogo(&dados))
+}
+
+#[tauri::command(async)]
+fn editar_jogo(e: E, id: String, dados: DadosJogo) -> Res<()> {
+    e.com(|c| c.editar_jogo(&id, &dados))
+}
+
+#[tauri::command(async)]
+fn salvar_notas(e: E, id: String, notas: String) -> Res<()> {
+    e.com(|c| c.salvar_notas(&id, &notas))
+}
+
+#[tauri::command(async)]
+fn criar_sessao(e: E, jogo: String, minutos: u32) -> Res<String> {
+    e.com(|c| c.criar_sessao(&jogo, minutos))
+}
+
+#[tauri::command(async)]
+fn abrir_sessao(e: E, jogo: String, id: String) -> Res<SessaoAberta> {
+    e.com(|c| c.abrir_sessao(&jogo, &id))
+}
+
+#[tauri::command(async)]
+fn salvar_sessao(e: E, jogo: String, id: String, sessao: SessaoAberta) -> Res<()> {
+    e.com(|c| c.salvar_sessao(&jogo, &id, &sessao))
+}
+
+/// Vai para a Lixeira do Windows, nunca apaga de vez.
+#[tauri::command(async)]
+fn apagar(e: E, jogo: String, sessao: Option<String>) -> Res<()> {
+    e.com(|c| {
+        let p = match &sessao {
+            Some(s) => c.caminho_sessao(&jogo, s)?,
+            None => c.dir_jogo(&jogo)?,
+        };
+        trash::delete(p).map_err(|e| format!("Não consegui mandar para a Lixeira: {e}"))
+    })
+}
+
+#[tauri::command(async)]
+fn focar(e: E, jogo: Option<String>, meta: u32, motivo: String) -> Res<()> {
+    e.com(|c| c.focar(jogo.as_deref(), meta, &motivo))
+}
+
+#[tauri::command(async)]
+fn definir_proximo(e: E, id: String, passo: String) -> Res<()> {
+    e.com(|c| c.definir_proximo(&id, &passo))
+}
+
+#[tauri::command(async)]
+fn terminar_sessao(e: E, jogo: String, fim: Fim) -> Res<String> {
+    e.com(|c| c.terminar_sessao(&jogo, &fim))
+}
+
+#[tauri::command(async)]
+fn steam_instalados() -> Vec<steam_local::Instalado> {
+    steam_local::instalados()
+}
+
+#[tauri::command(async)]
+fn steam_rodando() -> u32 {
+    steam_local::rodando()
+}
+
+#[tauri::command(async)]
+fn notificar(app: AppHandle, titulo: String, texto: String) -> Res<()> {
+    use tauri_plugin_notification::NotificationExt;
+    if std::env::var_os("GAMEDIARY_STEAM").is_some() {
+        return Ok(());
+    }
+    app.notification().builder().title(titulo).body(texto).show().map_err(|e| e.to_string())
+}
+
+/// Traz a janela para a frente quando o jogo fecha.
+#[tauri::command(async)]
+fn chamar(app: AppHandle) {
+    mostrar(&app);
+}
+
+#[tauri::command(async)]
+fn nova_tarefa(e: E, jogo: Option<String>, texto: String, anexo: Option<String>) -> Res<()> {
+    e.com(|c| c.nova_tarefa(jogo.as_deref(), &texto, anexo.as_deref()))
+}
+
+#[tauri::command(async)]
+fn marcar_tarefa(e: E, arquivo: String, linha: usize, bruto: String, feita: bool) -> Res<()> {
+    e.com(|c| c.marcar_tarefa(&arquivo, linha, &bruto, feita))
+}
+
+#[tauri::command(async)]
+fn apagar_tarefa(e: E, arquivo: String, linha: usize, bruto: String) -> Res<()> {
+    e.com(|c| c.apagar_tarefa(&arquivo, linha, &bruto))
+}
+
+#[tauri::command(async)]
+fn mover_tarefa(e: E, arquivo: String, linha: usize, bruto: String, jogo: String) -> Res<()> {
+    e.com(|c| c.mover_tarefa(&arquivo, linha, &bruto, &jogo))
+}
+
+#[tauri::command(async)]
+fn buscar(e: E, termo: String) -> Res<Vec<Achado>> {
+    e.com(|c| c.buscar(&termo))
+}
+
+/// Recebe os bytes crus do arquivo, sem passar por JSON.
+#[tauri::command(async)]
+fn salvar_anexo(e: E, request: Request<'_>) -> Res<String> {
+    let InvokeBody::Raw(dados) = request.body() else {
+        return Err("Anexo inválido".into());
+    };
+    let cab = |n: &str| {
+        request.headers().get(n).and_then(|v| v.to_str().ok()).unwrap_or("").to_string()
+    };
+    e.com(|c| c.salvar_anexo(&cab("x-prefixo"), &cab("x-ext"), dados))
+}
+
+#[tauri::command(async)]
+fn steam_buscar(termo: String) -> Res<Vec<steam::JogoSteam>> {
+    steam::buscar(&termo)
+}
+
+#[derive(serde::Serialize)]
+struct Artes {
+    capa: Option<String>,
+    fundo: Option<String>,
+    cor: Option<u16>,
+}
+
+#[tauri::command(async)]
+fn steam_artes(e: E, id: u32) -> Res<Artes> {
+    let (capa, fundo) = steam::artes(id);
+    let cor = capa.as_deref().or(fundo.as_deref()).and_then(steam::matiz);
+    let salvar = |p: &str, b: Option<Vec<u8>>| match b {
+        Some(b) => e.com(|c| c.salvar_anexo(p, "jpg", &b)).map(Some),
+        None => Ok(None),
+    };
+    Ok(Artes {
+        capa: salvar(&format!("capa {id}"), capa)?,
+        fundo: salvar(&format!("fundo {id}"), fundo)?,
+        cor,
+    })
+}
+
+#[tauri::command(async)]
+fn cor_do_anexo(e: E, nome: String) -> Res<Option<u16>> {
+    if nome.contains(['/', '\\', ':']) {
+        return Err("Nome inválido".into());
+    }
+    let p = e.com(|c| Ok(c.anexos().join(&nome)))?;
+    Ok(std::fs::read(p).ok().and_then(|b| steam::matiz(&b)))
+}
+
+#[tauri::command(async)]
+fn abrir_pasta(e: E) -> Res<()> {
+    let p = e.com(|c| Ok(c.raiz.clone()))?;
+    tauri_plugin_opener::open_path(p, None::<&str>).map_err(|e| e.to_string())
+}
+
+/// Abre o jogo pela Steam. Só o número entra no endereço.
+#[tauri::command(async)]
+fn jogar_steam(id: u32) -> Res<()> {
+    if steam_local::simular(id) {
+        return Ok(());
+    }
+    tauri_plugin_opener::open_url(format!("steam://rungameid/{id}"), None::<&str>)
+        .map_err(|e| format!("Não consegui abrir a Steam: {e}"))
+}
+
+#[tauri::command(async)]
+fn juntar_fala(e: E, jogo: String, sessao: String, anexo: String, texto: String) -> Res<()> {
+    e.com(|c| c.juntar_fala(&jogo, &sessao, &anexo, &texto))
+}
+
+#[tauri::command(async)]
+fn voz_pronta(app: AppHandle) -> Res<bool> {
+    Ok(voz::pronta(&pasta_modelos(&app)?))
+}
+
+#[tauri::command(async)]
+fn voz_baixar(app: AppHandle) -> Res<()> {
+    voz::baixar(&pasta_modelos(&app)?, |pct| {
+        let _ = app.emit("voz-baixando", pct);
+    })
+}
+
+/// Recebe um WAV de 16 kHz e devolve o que foi falado.
+#[tauri::command(async)]
+fn transcrever(app: AppHandle, e: E, request: Request<'_>) -> Res<String> {
+    let InvokeBody::Raw(wav) = request.body() else {
+        return Err("Áudio inválido".into());
+    };
+    let jogo = request.headers().get("x-jogo").and_then(|v| v.to_str().ok()).unwrap_or("");
+    let jogo = percent_encoding::percent_decode_str(jogo).decode_utf8_lossy().into_owned();
+    let dicas = e.com(|c| Ok(c.vocabulario(&jogo).unwrap_or_default()))?;
+    let motor = app.path().resource_dir().map_err(|e| e.to_string())?.join("whisper");
+    voz::transcrever(&motor, &pasta_modelos(&app)?, wav, &dicas)
+}
+
+fn pasta_modelos(app: &AppHandle) -> Res<PathBuf> {
+    Ok(match std::env::var_os("GAMEDIARY_MODELOS") {
+        Some(d) => PathBuf::from(d),
+        None => app.path().app_local_data_dir().map_err(|e| e.to_string())?.join("modelos"),
+    })
+}
+
+fn arquivo_config(app: &AppHandle) -> Res<PathBuf> {
+    // GAMEDIARY_CONFIG isola os testes do diário de verdade.
+    let dir = match std::env::var_os("GAMEDIARY_CONFIG") {
+        Some(d) => PathBuf::from(d),
+        None => app.path().app_config_dir().map_err(|e| e.to_string())?,
+    };
+    Ok(dir.join("pasta.txt"))
+}
+
+fn liberar_anexos(app: &AppHandle, c: &Cofre) -> Res<()> {
+    app.asset_protocol_scope()
+        .allow_directory(c.anexos(), false)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command(async)]
+fn trocar_pasta(app: AppHandle, e: E, pasta: String) -> Res<()> {
+    let novo = Cofre::abrir(Path::new(&pasta).to_path_buf())?;
+    liberar_anexos(&app, &novo)?;
+    gravar(&arquivo_config(&app)?, pasta.as_bytes())?;
+    *e.0.lock().unwrap_or_else(|e| e.into_inner()) = novo;
+    Ok(())
+}
+
+fn mostrar(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
+pub fn run() {
+    let atalho = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyG);
+    let mut app = tauri::Builder::default();
+    // O teste abre o próprio app mesmo com o de verdade em uso.
+    if std::env::var_os("GAMEDIARY_CONFIG").is_none() {
+        app = app.plugin(tauri_plugin_single_instance::init(|app, _, _| mostrar(app)));
+    }
+    app
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, _, ev| {
+                    if ev.state() == ShortcutState::Pressed {
+                        mostrar(app);
+                        let _ = app.emit("captura", ());
+                    }
+                })
+                .build(),
+        )
+        .setup(move |app| {
+            let h = app.handle();
+            let padrao = || -> Res<PathBuf> {
+                Ok(h.path().document_dir().map_err(|e| e.to_string())?.join("Gamediary"))
+            };
+            let salva = std::fs::read_to_string(arquivo_config(h)?)
+                .ok()
+                .map(|s| PathBuf::from(s.trim()))
+                .filter(|p| p.is_dir());
+            let c = Cofre::abrir(match salva {
+                Some(p) => p,
+                None => padrao()?,
+            })?;
+            liberar_anexos(h, &c)?;
+            app.manage(Estado(Mutex::new(c)));
+            // Em Rust porque o relógio da página quase para com a janela minimizada.
+            let vigia = h.clone();
+            std::thread::spawn(move || {
+                let mut antes = steam_local::rodando();
+                loop {
+                    std::thread::sleep(std::time::Duration::from_secs(2));
+                    let id = steam_local::rodando();
+                    if id != antes {
+                        antes = id;
+                        let _ = vigia.emit("steam", id);
+                    }
+                }
+            });
+            // Outro programa pode já usar o atalho; o app funciona sem ele.
+            if let Err(e) = app.global_shortcut().register(atalho) {
+                eprintln!("atalho Ctrl+Alt+G indisponível: {e}");
+            }
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            biblioteca, criar_jogo, editar_jogo, salvar_notas, criar_sessao, abrir_sessao,
+            salvar_sessao, apagar, nova_tarefa, marcar_tarefa, apagar_tarefa, mover_tarefa,
+            buscar, salvar_anexo, steam_buscar, steam_artes, cor_do_anexo, abrir_pasta,
+            jogar_steam, trocar_pasta, focar, definir_proximo, terminar_sessao, steam_instalados,
+            steam_rodando, notificar, chamar, voz_pronta, voz_baixar, transcrever, juntar_fala
+        ])
+        .run(tauri::generate_context!())
+        .expect("erro ao abrir o Gamediary");
+}
