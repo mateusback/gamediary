@@ -61,7 +61,7 @@ Each game keeps its whole story: sessions, to-dos, builds and secrets.
 - **Beyond Steam.** Notices VALORANT, League of Legends, Fortnite, Roblox and others opening and closing. For a game it doesn't know, point it to the program.
 - **Console games too.** Log a session after you've played it on the couch.
 - **Asks before tracking other games.** Open something that isn't your current game and a bubble asks whether to track it. Your running session pauses and comes back later.
-- **Screenshot with your voice.** <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>S</kbd> freezes the screen, and the shot flies into a microphone bubble over your game. Talk, press again, and both land in the diary. Say nothing and it keeps just the shot. You can change the shortcut.
+- **Screenshot with your voice.** <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>S</kbd> freezes the screen, and the shot flies into a microphone bubble over your game. Talk, press again, and both land in the diary. Say nothing and it keeps just the shot. You can change the shortcut in Settings.
 - **Capture from anywhere.** <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>G</kbd> takes a note without leaving what you're doing.
 - **Search everything** with <kbd>Ctrl</kbd> <kbd>K</kbd>.
 - **For streamers.** The current game is written to a local file your overlay can read.
@@ -94,7 +94,7 @@ There's no account, no telemetry and no Gamediary server. The app goes online on
 2. The installer isn't code-signed yet, so Windows may show a warning. Choose **More info**, then **Run anyway**.
 3. Pick your game.
 
-Closing the window keeps Gamediary in the tray so it can notice your games. It also starts with Windows by default; you can turn that off on the home screen or from the tray icon.
+Closing the window keeps Gamediary in the tray so it can notice your games. It also starts with Windows by default; you can turn that off in Settings or from the tray icon.
 
 ## Build from source
 

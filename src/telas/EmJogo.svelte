@@ -45,8 +45,8 @@
           </li>
         {/each}
       </ul>
-    {:else if app.print.atalho && !app.print.erro}
-      <p class="meta print">{tx('{atalho} tira um print e grava a sua voz por cima', { atalho: nomeAtalho(app.print.atalho) })}</p>
+    {:else if app.atalhos.print.atalho && !app.atalhos.print.erro}
+      <p class="meta print">{tx('{atalho} tira um print e grava a sua voz por cima', { atalho: nomeAtalho(app.atalhos.print.atalho) })}<button onclick={() => ir({ tipo: 'config' })}>{tx('Trocar')}</button></p>
     {/if}
 
     <div class="lembrou">
@@ -74,6 +74,8 @@
   .centro > .botao { margin-top: 12px; }
   .meta { color: var(--suave); }
   .print { margin-top: 4px; }
+  .print button { margin-left: 8px; text-decoration: underline; text-underline-offset: 3px; }
+  .print button:hover { color: var(--texto); }
   .centro .momentos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; list-style: none; }
   .momentos li { position: relative; width: 112px; height: 63px; border-radius: 8px; overflow: hidden; background: var(--alto); }
   .momentos img { width: 100%; height: 100%; object-fit: cover; display: block; }

@@ -1,9 +1,10 @@
 import { tx } from './idioma'
 
-/** O atalho do print, no formato do núcleo: `ctrl+alt+KeyS`. Vazio é desligado. */
-const CHAVE = 'gamediary.print'
-export const lerAtalho = () => localStorage.getItem(CHAVE) ?? 'ctrl+alt+KeyS'
-export const guardarAtalho = (a: string) => localStorage.setItem(CHAVE, a)
+export type Qual = 'print' | 'anotar'
+/** No formato do núcleo: `ctrl+alt+KeyS`. Vazio é desligado. */
+export const PADRAO: Record<Qual, string> = { print: 'ctrl+alt+KeyS', anotar: 'ctrl+alt+KeyG' }
+export const lerAtalho = (q: Qual) => localStorage.getItem(`gamediary.${q}`) ?? PADRAO[q]
+export const guardarAtalho = (q: Qual, a: string) => localStorage.setItem(`gamediary.${q}`, a)
 
 const NOMES: Record<string, string> = { ctrl: 'Ctrl', alt: 'Alt', shift: 'Shift', PrintScreen: 'Print Screen', ScrollLock: 'Scroll Lock' }
 export const nomeAtalho = (a: string) =>

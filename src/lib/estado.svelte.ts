@@ -1,9 +1,9 @@
-import { tx } from './idioma'
+import { trocarIdioma, tx } from './idioma'
 import { emitTo } from '@tauri-apps/api/event'
 import { convertFileSrc } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { dataHora, noPC } from './formato'
-import { guardarAtalho, lerAtalho, nomeAtalho } from './atalho'
+import { guardarAtalho, lerAtalho, nomeAtalho, type Qual } from './atalho'
 import { CONHECIDOS, mesmoNome, programasDe } from './programas'
 import type { Momento } from './momento'
 import { api, type Biblioteca, type Instalado, type Jogo, type Tarefa } from './api'
@@ -12,6 +12,7 @@ export type Tela =
   | { tipo: 'continuar' }
   | { tipo: 'fazer' }
   | { tipo: 'calendario' }
+  | { tipo: 'config' }
   | { tipo: 'jogo'; jogo: string }
   | { tipo: 'sessao'; jogo: string; sessao: string }
 
@@ -111,8 +112,10 @@ export const app = $state({
   versao: null as string | null,
   atualizando: false,
   comWindows: false,
-  /** O atalho do print, e por que ele não está valendo. */
-  print: { atalho: lerAtalho(), erro: '' },
+  /** Os atalhos, e por que algum não está valendo. */
+  atalhos: { print: { atalho: lerAtalho('print'), erro: '' }, anotar: { atalho: lerAtalho('anotar'), erro: '' } } as Record<Qual, { atalho: string; erro: string }>,
+  /** Jogos sobre os quais o app não pergunta mais. */
+  nunca: ler<string[]>(NUNCA, []),
   voz: { pronta: false, baixando: null as number | null, fila: 0 },
 })
 
@@ -127,18 +130,25 @@ export function mudarTema(t: Tema) {
 }
 
 /** Passa a valer na hora. Se não der, o motivo fica à vista ao lado do atalho. */
-export async function mudarAtalho(atalho: string) {
-  const antes = app.print.atalho
-  app.print.erro = ''
+export async function mudarAtalho(qual: Qual, atalho: string) {
+  const a = app.atalhos[qual]
+  const antes = a.atalho
+  a.erro = ''
   try {
-    await api.mudarAtalhoPrint(atalho)
-    app.print.atalho = atalho
-    guardarAtalho(atalho)
+    await api.mudarAtalho(qual, atalho)
+    a.atalho = atalho
+    guardarAtalho(qual, atalho)
   } catch (e) {
-    app.print.erro = String(e)
+    a.erro = String(e)
     // O novo não serviu: continua valendo o que já funcionava.
-    if (antes !== atalho) await api.mudarAtalhoPrint(antes).catch(() => {})
+    if (antes !== atalho) await api.mudarAtalho(qual, antes).catch(() => {})
   }
+}
+
+export async function mudarIdioma() {
+  // Recarregar perderia uma transcrição a caminho.
+  if (app.voz.fila || app.voz.baixando !== null || app.atualizando) avisar(tx('Espere a transcrição ou o download terminar para mudar o idioma'))
+  else if (await gravarPendentes()) trocarIdioma()
 }
 
 let fimAviso = 0
@@ -393,14 +403,14 @@ const abertoAinda = (q: Pergunta) => (q.steam ? app.rodando === q.steam : aberto
 
 async function perguntar(q: Pergunta) {
   if (q.jogo && [app.relogio, ...app.pausadas].some((r) => r?.jogo === q.jogo)) return
-  if (ler<string[]>(NUNCA, []).includes(chaveDe(q))) return
+  if (app.nunca.includes(chaveDe(q))) return
   app.pergunta = q
   const vez = jogoDaVez()
   const lembrete = vez && app.vigiar ? tx('O jogo da vez é {nome}', { nome: vez.nome }) : ''
   // O jogo demora a mostrar a janela dele, e a pergunta tem que ficar por cima.
   await new Promise((r) => setTimeout(r, 3000))
   if (app.pergunta?.desde !== q.desde) return
-  const { atalho, erro } = app.print
+  const { atalho, erro } = app.atalhos.print
   if (atalho && !erro) {
     const aviso: Aviso = {
       titulo: tx('Registrar {nome}?', { nome: q.nome }),
@@ -416,14 +426,23 @@ function fecharPergunta() {
   void emitTo('momento', 'momento-pergunta-fim').catch(() => {})
 }
 export const agoraNao = fecharPergunta
+function guardarNunca(l: string[]) {
+  app.nunca = l
+  localStorage.setItem(NUNCA, JSON.stringify(l))
+}
+export const voltarAPerguntar = (chave: string) => guardarNunca(app.nunca.filter((c) => c !== chave))
+export function nomeDaChave(chave: string) {
+  const id = Number(chave.match(/^steam (\d+)$/)?.[1])
+  if (!id) return chave
+  return app.bib?.jogos.find((j) => j.steam === id)?.nome ?? app.instalados.find((x) => x.id === id)?.nome ?? `Steam ${id}`
+}
 export function nuncaPerguntar() {
   const q = app.pergunta
   if (!q) return
   fecharPergunta()
-  const antes = ler<string[]>(NUNCA, [])
-  localStorage.setItem(NUNCA, JSON.stringify([...antes, chaveDe(q)]))
+  guardarNunca([...app.nunca, chaveDe(q)])
   avisar(tx('Não pergunto mais sobre {nome}', { nome: q.nome }), false, () => {
-    localStorage.setItem(NUNCA, JSON.stringify(antes))
+    voltarAPerguntar(chaveDe(q))
     app.aviso = null
     if (abertoAinda(q)) app.pergunta = q
   })

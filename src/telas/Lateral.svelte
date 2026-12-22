@@ -1,20 +1,17 @@
 <script lang="ts">
-  import { idioma, trocarIdioma, tx } from '../lib/idioma'
-  import { open } from '@tauri-apps/plugin-dialog'
+  import { nomeAtalho } from '../lib/atalho'
+  import { idioma, tx } from '../lib/idioma'
   import CalendarDays from '@lucide/svelte/icons/calendar-days'
-  import FolderOpen from '@lucide/svelte/icons/folder-open'
   import ListChecks from '@lucide/svelte/icons/list-checks'
   import NotebookPen from '@lucide/svelte/icons/notebook-pen'
   import Play from '@lucide/svelte/icons/play'
   import Plus from '@lucide/svelte/icons/plus'
-  import Monitor from '@lucide/svelte/icons/monitor'
-  import Moon from '@lucide/svelte/icons/moon'
-  import Sun from '@lucide/svelte/icons/sun'
   import Search from '@lucide/svelte/icons/search'
+  import Settings from '@lucide/svelte/icons/settings'
   import Square from '@lucide/svelte/icons/square'
-  import { api, type Jogo } from '../lib/api'
+  import type { Jogo } from '../lib/api'
   import {
-    anexo, app, atualizar, avisar, gravarPendentes, ir, jogado, jogoDaVez, jogoDe, matiz, mudarTema, parar, recarregar, tentar,
+    anexo, app, atualizar, ir, jogado, jogoDaVez, jogoDe, matiz, mudarIdioma, parar,
   } from '../lib/estado.svelte'
   import { duracao } from '../lib/formato'
 
@@ -32,27 +29,6 @@
   const correndo = $derived(app.relogio && jogoDe(app.relogio.jogo))
   const minutos = $derived(app.relogio ? Math.floor(jogado(app.relogio) / 60000) : 0)
 
-  const tema = $derived(
-    {
-      auto: { nome: tx('Tema do Windows'), vai: 'claro', Icone: Monitor },
-      claro: { nome: tx('Tema claro'), vai: 'escuro', Icone: Sun },
-      escuro: { nome: tx('Tema escuro'), vai: 'auto', Icone: Moon },
-    }[app.tema] as { nome: string; vai: 'claro' | 'escuro' | 'auto'; Icone: typeof Sun },
-  )
-
-  async function mudarIdioma() {
-    // Recarregar perderia uma transcrição a caminho.
-    if (app.voz.fila || app.voz.baixando !== null || app.atualizando) avisar(tx('Espere a transcrição ou o download terminar para mudar o idioma'))
-    else if (await gravarPendentes()) trocarIdioma()
-  }
-  async function trocarPasta() {
-    const pasta = await open({ directory: true, title: tx('Onde guardar o diário') })
-    if (!pasta || !(await gravarPendentes())) return
-    if (await tentar(() => api.trocarPasta(pasta))) {
-      app.tela = { tipo: 'continuar' }
-      await recarregar()
-    }
-  }
 </script>
 
 <nav aria-label={tx('Diário')}>
@@ -77,7 +53,7 @@
   <button class={['linha', { ativa: app.tela.tipo === 'fazer' }]} onclick={() => ir({ tipo: 'fazer' })}>
     <ListChecks size={16} /><span>{tx('Para fazer')}</span>{#if abertas}<i class="num">{abertas}</i>{/if}
   </button>
-  <button class="linha" onclick={() => (app.captura = true)} title={tx('Ctrl Alt G, mesmo com o app minimizado')}>
+  <button class="linha" onclick={() => (app.captura = true)} title={app.atalhos.anotar.atalho && tx('{atalho}, mesmo com o app minimizado', { atalho: nomeAtalho(app.atalhos.anotar.atalho) })}>
     <NotebookPen size={16} /><span>{tx('Anotar rápido')}</span>
   </button>
 
@@ -116,15 +92,9 @@
       <span>{app.atualizando ? tx('Baixando') : tx('Versão')} {app.versao}</span>{#if !app.atualizando}<em>{tx('Atualizar')}</em>{/if}
     </button>
   {/if}
-  <div class="pe">
-    <button class="icone" onclick={() => mudarTema(tema.vai)} aria-label={tema.nome} title={tema.nome}><tema.Icone size={16} /></button>
-    <button class="linha" onclick={trocarPasta} title={app.bib?.pasta}>
-      <span>{app.bib?.pasta.split(/[\\/]/).pop()}</span><em>{tx('Trocar')}</em>
-    </button>
-    <button class="icone" onclick={() => tentar(api.abrirPasta)} aria-label={tx('Abrir a pasta das notas')} title={tx('Abrir a pasta das notas')}>
-      <FolderOpen size={16} />
-    </button>
-  </div>
+  <button class={['linha pe', { ativa: app.tela.tipo === 'config' }]} onclick={() => ir({ tipo: 'config' })}>
+    <Settings size={16} /><span>{tx('Configurações')}</span>
+  </button>
 </nav>
 
 <style>
@@ -161,10 +131,8 @@
   .relogio div span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .relogio b { font-weight: 500; flex: none; }
   .relogio .botao { flex: 1; justify-content: center; }
-  .pe { display: flex; align-items: center; gap: 4px; padding-top: 8px; }
-  .pe .linha { flex: 1; min-width: 0; width: auto; }
+  .pe { margin-top: 8px; }
   .idioma { margin-left: auto; font-size: 12px; font-weight: 500; }
-  .pe em { font-style: normal; font-size: 13px; color: var(--apagado); }
   @media (max-height: 719px) {
     .logo { padding-bottom: 8px; }
     .relogio { flex-wrap: nowrap; padding: 8px 8px 8px 12px; }

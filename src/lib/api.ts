@@ -1,4 +1,5 @@
 import { invoke as chamar } from '@tauri-apps/api/core'
+import type { Qual } from './atalho'
 import { txErro } from './idioma'
 
 const invoke = <T>(...a: Parameters<typeof chamar>) =>
@@ -152,7 +153,7 @@ export const api = {
   juntarFala: (jogo: string, sessao: string, anexo: string, texto: string) =>
     invoke<void>('juntar_fala', { jogo, sessao, anexo, texto }),
   juntarNoFim: (jogo: string, sessao: string, texto: string) => invoke<void>('juntar_no_fim', { jogo, sessao, texto }),
-  mudarAtalhoPrint: (atalho: string) => invoke<void>('mudar_atalho_print', { atalho }),
+  mudarAtalho: (qual: Qual, atalho: string) => invoke<void>('mudar_atalho', { qual, atalho }),
   momentoTirar: () => invoke<void>('momento_tirar'),
   momentoPreparar: () => invoke<void>('momento_preparar'),
   momentoQuadro: () => invoke<ArrayBuffer>('momento_quadro'),

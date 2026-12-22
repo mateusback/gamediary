@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use tauri::ipc::{InvokeBody, Request};
 use tauri::{AppHandle, Emitter, Manager, State};
-use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 /// Nome do jogo sendo jogado, para o overlay da live. Vazio: nenhum.
 struct Jogando(Mutex<String>);
@@ -397,30 +397,39 @@ fn mudar_idioma(app: AppHandle, ingles: bool) {
     bandeja::traduzir(&app);
 }
 
-/// O atalho do print, para trocar sem mexer no de anotar. Nenhum: desligado.
+/// Os atalhos que valem no Windows inteiro. Zero ou nenhum: desligado.
 #[derive(Default)]
-struct AtalhoPrint(Mutex<Option<Shortcut>>);
-
-fn atalho_anotar() -> Shortcut {
-    Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyG)
+struct Atalhos {
+    print: Mutex<Option<Shortcut>>,
+    anotar: Mutex<Option<Shortcut>>,
+    /// À parte, porque quem recebe a tecla não pode esperar por uma troca em andamento.
+    id_anotar: std::sync::atomic::AtomicU32,
 }
 
-/// Troca o atalho do print; vazio desliga. Quem guarda a escolha é a página.
+/// Troca um atalho; vazio desliga. Quem guarda a escolha é a página.
 #[tauri::command(async)]
-fn mudar_atalho_print(app: AppHandle, atual: State<AtalhoPrint>, atalho: String) -> Res<()> {
-    let mut atual = atual.0.lock().unwrap_or_else(|e| e.into_inner());
+fn mudar_atalho(app: AppHandle, todos: State<Atalhos>, qual: String, atalho: String) -> Res<()> {
+    use std::sync::atomic::Ordering;
     let novo = match atalho.as_str() {
         "" => None,
         a => Some(a.parse::<Shortcut>().map_err(|_| "Essa tecla não serve de atalho")?),
     };
-    if novo == Some(atalho_anotar()) {
-        return Err("Esse atalho já é o de anotar rápido".into());
+    // Sempre nesta ordem, para duas trocas juntas não esperarem uma pela outra.
+    let mut print = todos.print.lock().unwrap_or_else(|e| e.into_inner());
+    let mut anotar = todos.anotar.lock().unwrap_or_else(|e| e.into_inner());
+    let eh_print = qual == "print";
+    let (atual, outro) = if eh_print { (&mut *print, *anotar) } else { (&mut *anotar, *print) };
+    if novo.is_some() && novo == outro {
+        return Err("Esse atalho já está em uso no Gamediary. Escolha outro".into());
     }
     if *atual == novo {
         return Ok(());
     }
     if let Some(a) = atual.take() {
         let _ = app.global_shortcut().unregister(a);
+    }
+    if !eh_print {
+        todos.id_anotar.store(novo.map_or(0, |n| n.id()), Ordering::Relaxed);
     }
     if let Some(n) = novo {
         app.global_shortcut()
@@ -520,7 +529,7 @@ pub fn run() {
                     if ev.state() != ShortcutState::Pressed {
                         return;
                     }
-                    if *qual == atalho_anotar() {
+                    if qual.id() == app.state::<Atalhos>().id_anotar.load(std::sync::atomic::Ordering::Relaxed) {
                         mostrar(app);
                         let _ = app.emit("captura", ());
                     } else {
@@ -549,7 +558,7 @@ pub fn run() {
             app.manage(Jogando(Mutex::new(String::new())));
             app.manage(Mutex::new(Vigiados::default()));
             app.manage(momento::Momento::default());
-            app.manage(AtalhoPrint::default());
+            app.manage(Atalhos::default());
             let _ = gravar_jogando(h, "");
             // Depois de atualizar, a janela aparece mesmo que o app tivesse aberto escondido.
             let nova = versao_nova(h);
@@ -585,10 +594,6 @@ pub fn run() {
                     }
                 }
             });
-            // Outro programa pode já usar o atalho; o app funciona sem ele.
-            if let Err(e) = app.global_shortcut().register(atalho_anotar()) {
-                eprintln!("atalho Ctrl+Alt+G indisponível: {e}");
-            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -600,7 +605,7 @@ pub fn run() {
             jogando, procurar_atualizacao, atualizar, esconder, sair, mudar_idioma,
             com_windows, mudar_com_windows, buscar_previa, previas_guardadas, esquecer_previa,
             vigiar_programas, programas_abertos, xbox_buscar, xbox_artes, juntar_no_fim,
-            mudar_atalho_print, momento_tirar, momento_preparar, momento_quadro, momento_foto, momento_fim,
+            mudar_atalho, momento_tirar, momento_preparar, momento_quadro, momento_foto, momento_fim,
             momento_perguntar, momento_pergunta
         ])
         .build(tauri::generate_context!())

@@ -3,10 +3,9 @@
   import Play from '@lucide/svelte/icons/play'
   import { api, type Tarefa as T } from '../lib/api'
   import {
-    anexo, aoSair, app, avisar, dados, escrever, foco, ir, jaJoguei, jogar, jogoDaVez, mudarAlvo, mudarVigia, recarregar, tentar,
+    anexo, aoSair, app, avisar, dados, escrever, foco, ir, jaJoguei, jogar, jogoDaVez, mudarAlvo, recarregar, tentar,
   } from '../lib/estado.svelte'
   import { dataCurta, deixou, diaISO, duracao, faz, joguei, plural } from '../lib/formato'
-  import Atalho from './Atalho.svelte'
   import Blocos from './Blocos.svelte'
   import Escolha from './Escolha.svelte'
   import NovaTarefa from './NovaTarefa.svelte'
@@ -169,15 +168,6 @@
           {/each}
         </div>
         <p class="meta">{mes}</p>
-        <label class="vigia">
-          <input type="checkbox" class="caixa" checked={app.vigiar} onchange={(e) => mudarVigia(e.currentTarget.checked)} />
-          {tx('Me lembrar dele quando eu abrir outro jogo na Steam')}
-        </label>
-        <label class="vigia">
-          <input type="checkbox" class="caixa" checked={app.comWindows} onchange={(e) => tentar(() => api.mudarComWindows(e.currentTarget.checked))} />
-          {tx('Abrir com o Windows, na bandeja')}
-        </label>
-        <Atalho />
         <button class="mais" onclick={() => (app.troca = '')}>{tx('Trocar de jogo')}</button>
       </aside>
     </div>
@@ -224,8 +214,5 @@
   .semanas span { flex: 1; display: flex; align-items: flex-end; }
   .semanas i { width: 100%; height: calc(4px + (100% - 4px) * var(--a)); border-radius: 4px; background: var(--mais-alto); }
   .semanas .atual { background: var(--acento); }
-  .vigia { display: flex; gap: 12px; margin-top: 32px; font-size: 14px; line-height: 20px; color: var(--suave); cursor: pointer; }
-  .vigia + .vigia { margin-top: 12px; }
-  .vigia .caixa { margin-top: 2px; }
   @media (max-width: 1080px) { .duas { grid-template-columns: minmax(0, 1fr); gap: 48px; margin-top: 48px; } }
 </style>

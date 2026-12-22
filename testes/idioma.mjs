@@ -89,6 +89,8 @@ try {
   await menu('Quick note')
   await conferir('quick-note')
   await p.keyboard.press('Escape')
+  await menu('Settings')
+  await conferir('settings')
   await menu('Search')
   await conferir('search')
   await p.keyboard.type('zzzz')
