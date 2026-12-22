@@ -186,8 +186,8 @@
   .sub { color: var(--suave); font-size: 17px; line-height: 26px; margin: 12px 0 32px; max-width: 560px; }
   .tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
   .tres button { display: grid; align-content: start; }
-  .capa { position: relative; display: block; aspect-ratio: 2 / 3; border-radius: 12px; overflow: hidden; background: oklch(0.36 0.06 var(--h)); }
-  .capa b { position: absolute; inset: auto 16px 16px; font: 500 20px/24px var(--titulo); overflow-wrap: anywhere; }
+  .capa { position: relative; display: block; aspect-ratio: 2 / 3; border-radius: 12px; overflow: hidden; background: oklch(0.42 0.06 var(--h)); color: #fff; }
+  .capa b { position: absolute; inset: auto 16px 16px; font: 500 20px/24px 'Instrument Sans Variable', sans-serif; overflow-wrap: anywhere; }
   .capa img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .tres .capa { transition: transform 160ms var(--curva); }
   .tres button:hover .capa { transform: translateY(-4px); }

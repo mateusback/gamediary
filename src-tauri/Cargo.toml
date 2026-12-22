@@ -1,6 +1,6 @@
 [package]
 name = "gamediary"
-version = "0.3.0"
+version = "0.4.1"
 description = "Diário de games em arquivos Markdown"
 edition = "2021"
 

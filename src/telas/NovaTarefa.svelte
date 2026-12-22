@@ -73,7 +73,7 @@
 <style>
   .entrada {
     display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 8px 0 12px; border-radius: 10px;
-    background: var(--fundo); box-shadow: inset 0 0 0 1px var(--fio);
+    background: var(--cartao); box-shadow: inset 0 0 0 1px var(--fio);
   }
   .entrada:focus-within { box-shadow: inset 0 0 0 1px var(--acento); }
   .texto { flex: 1; min-width: 0; background: none; border: 0; outline: 0; }

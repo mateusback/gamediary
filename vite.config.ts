@@ -5,5 +5,5 @@ export default defineConfig({
   plugins: [svelte()],
   clearScreen: false,
   server: { port: 1420, strictPort: true, watch: { ignored: ['**/src-tauri/**'] } },
-  build: { target: 'chrome120', chunkSizeWarningLimit: 1500 },
+  build: { target: 'chrome130', chunkSizeWarningLimit: 1500 },
 })

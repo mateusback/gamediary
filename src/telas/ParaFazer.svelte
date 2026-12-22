@@ -43,9 +43,9 @@
 <style>
   .pagina { max-width: 800px; margin: 0 auto; padding: 40px 32px 80px; }
   header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
-  .abas { display: flex; gap: 2px; padding: 4px; border-radius: 10px; background: var(--fundo-0); }
+  .abas { display: flex; gap: 2px; padding: 4px; border-radius: 10px; background: var(--alto); }
   .abas button { height: 28px; padding: 0 12px; border-radius: 6px; font-size: 14px; color: var(--suave); }
-  .abas [aria-pressed='true'] { background: var(--alto); color: var(--texto); }
+  .abas [aria-pressed='true'] { background: var(--marcado); color: var(--texto); }
   section { margin-top: 40px; }
   h2 { margin-bottom: 8px; }
   h2 button:hover { color: var(--acento); }

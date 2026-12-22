@@ -11,11 +11,10 @@
   import { gravar } from '../lib/audio'
   import { anexarArquivos, criarEditor, escreverFala, inserirAnexo, inserirChecklist } from '../lib/editor'
   import { aoSair, app, avisar, ir, jogoDe, tentar } from '../lib/estado.svelte'
-  import { COMO_FOI, slot } from '../lib/formato'
+  import { COMO_FOI } from '../lib/formato'
 
   let { jogo, id }: { jogo: string; id: string } = $props()
   const j = $derived(jogoDe(jogo))
-  const numero = $derived(j?.sessoes.find((s) => s.id === id)?.numero)
 
   let s = $state<SessaoAberta | null>(null)
   let falhou = $state(false)
@@ -118,7 +117,6 @@
   <article>
     <header>
       <button class="volta" onclick={() => ir({ tipo: 'jogo', jogo })}>{j?.nome ?? jogo}</button>
-      {#if numero}<span class="slot">{slot(numero)}</span>{/if}
       <button class="icone" onclick={apagar} aria-label="Apagar sessão" title="Apagar sessão"><Trash2 size={16} /></button>
     </header>
 
@@ -146,7 +144,7 @@
     <div>
       {#if gravacao}
         <button class="botao forte" onclick={audio}><Square size={16} />Parar</button>
-        <span class="mono gravando">Gravando {Math.floor(segundos / 60)}:{String(segundos % 60).padStart(2, '0')}</span>
+        <span class="num gravando">Gravando {Math.floor(segundos / 60)}:{String(segundos % 60).padStart(2, '0')}</span>
       {:else}
         <button class="botao quieto" onclick={audio} disabled={pedindo}><Mic size={16} />Gravar áudio</button>
         <button class="botao quieto" onclick={() => arquivos?.click()} title="Ou cole com Ctrl V, ou arraste para a nota"><ImagePlus size={16} />Foto</button>
@@ -166,18 +164,19 @@
   .volta { color: var(--suave); font-size: 14px; }
   .volta:hover { color: var(--acento); }
   header .icone { margin-left: auto; }
-  .titulo { width: 100%; background: none; border: 0; outline: 0; padding: 0; font: 500 36px/44px var(--titulo); }
-  .titulo::placeholder { color: #6a6a70; }
-  .dados { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 16px 0 32px; padding-bottom: 20px; box-shadow: 0 1px 0 var(--fio); }
+  .titulo { width: 100%; background: none; border: 0; outline: 0; padding: 0; font: 500 36px/44px 'Instrument Sans Variable', sans-serif; }
+  .titulo::placeholder { color: var(--apagado); }
+  .dados { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 12px 0 40px; }
   label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--apagado); }
-  .campo { width: auto; height: 32px; padding: 0 8px; font-size: 13px; color: var(--texto); background: var(--cartao); }
+  .campo { width: auto; height: 32px; padding: 0 8px; font-size: 14px; color: var(--texto); background: transparent; box-shadow: none; }
+  .campo:hover { background: var(--alto); }
   .minutos { width: 72px; }
   [role='group'] { display: flex; gap: 2px; }
   [role='group'] button { height: 32px; padding: 0 12px; border-radius: 8px; font-size: 13px; color: var(--suave); }
-  [role='group'] button:hover { background: var(--cartao); }
-  [role='group'] [aria-pressed='true'] { background: var(--alto); color: var(--acento); }
+  [role='group'] button:hover { background: var(--alto); }
+  [role='group'] [aria-pressed='true'] { background: var(--alto); color: var(--texto); }
   .texto { flex: 1; display: grid; }
-  .barra { position: sticky; bottom: 0; background: var(--fundo); box-shadow: 0 -1px 0 var(--fio); }
+  .barra { position: sticky; bottom: 0; background: var(--fundo); }
   .barra div { max-width: 760px; margin: 0 auto; padding: 16px 20px; display: flex; align-items: center; gap: 4px; }
   .gravando { color: var(--erro); margin-left: 12px; }
 </style>

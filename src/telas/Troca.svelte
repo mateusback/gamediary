@@ -76,7 +76,7 @@
 
 <style>
   form { padding: 24px; display: grid; gap: 16px; justify-items: start; }
-  h2 { font: 500 22px/28px var(--titulo); }
+  h2 { font: 500 22px/28px 'Instrument Sans Variable', sans-serif; }
   .onde { color: var(--suave); }
   strong { font-weight: 500; color: var(--texto); }
   fieldset { border: 0; padding: 0; display: grid; gap: 4px; width: 100%; }

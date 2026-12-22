@@ -1,5 +1,4 @@
 <script lang="ts">
-  import Square from '@lucide/svelte/icons/square'
   import { api } from '../lib/api'
   import { anexo, app, cancelarSessao, ir, jogado, jogoDe, parar, tentar } from '../lib/estado.svelte'
   import NovaTarefa from './NovaTarefa.svelte'
@@ -17,12 +16,12 @@
 </script>
 
 <div class="tela">
-  {#if j?.fundo}<img class="arte" src={anexo(j.fundo)} alt="" />{/if}
   <div class="centro">
+    {#if j?.fundo}<img class="arte" src={anexo(j.fundo)} alt="" />{/if}
     <p class="nome">{j?.nome ?? r.jogo}</p>
     <h1>{r.objetivo || 'Só jogue'}</h1>
     {#if r.desde}
-      <p class="tempo mono" role="timer">{hora}</p>
+      <p class="tempo num" role="timer">{hora}</p>
       {#if r.alvo}<div class="barra" style:--p={parte}><i></i></div>{/if}
       <p class="meta">
         {parte >= 1 ? 'Deu o tempo. Ache um bom ponto de parada' : r.steam ? 'Quando você fechar o jogo, eu volto' : 'Pode minimizar, o tempo continua contando'}
@@ -40,7 +39,7 @@
     </div>
 
     <div class="acoes">
-      <button class="botao forte" onclick={parar}><Square size={16} />Parei de jogar</button>
+      <button class="botao forte" onclick={parar}>Parei de jogar</button>
       <button class="botao quieto" onclick={() => ir({ tipo: 'jogo', jogo: r.jogo })}>Ver minhas anotações</button>
       <button class="botao quieto" onclick={cancelarSessao}>Cancelar sessão</button>
     </div>
@@ -48,13 +47,13 @@
 </div>
 
 <style>
-  .tela { position: relative; min-height: 100%; display: grid; place-items: center; overflow: hidden; }
-  .arte { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.16; }
-  .centro { position: relative; width: min(640px, 100%); padding: 48px 32px; }
-  .nome { color: var(--acento); font: 500 17px/24px var(--titulo); }
-  h1 { font-size: 40px; line-height: 48px; letter-spacing: -0.02em; margin: 8px 0 32px; overflow-wrap: anywhere; }
-  .tempo { font-size: 32px; line-height: 40px; }
-  .barra { height: 4px; border-radius: 2px; background: rgb(237 237 237 / 0.12); margin: 12px 0; overflow: hidden; }
+  .tela { min-height: 100%; display: grid; place-items: center; }
+  .centro { width: min(640px, 100%); padding: 40px 32px; }
+  .arte { display: block; width: 100%; height: clamp(120px, 24vh, 220px); object-fit: cover; object-position: 50% 25%; border-radius: 16px; margin-bottom: 28px; }
+  .nome { color: var(--suave); font-weight: 500; }
+  h1 { font-size: 36px; line-height: 44px; margin: 4px 0 24px; overflow-wrap: anywhere; }
+  .tempo { font-size: 28px; line-height: 36px; }
+  .barra { height: 4px; border-radius: 2px; background: var(--mais-alto); margin: 12px 0; overflow: hidden; }
   .barra i { display: block; height: 100%; background: var(--acento); transform-origin: 0 0; transform: scaleX(var(--p)); }
   .centro > .botao { margin-top: 12px; }
   .meta { color: var(--suave); }

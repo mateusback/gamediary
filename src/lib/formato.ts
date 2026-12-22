@@ -13,8 +13,6 @@ export const noPC = (plataforma: string | null) => NO_PC.includes((plataforma ??
 
 export const COMO_FOI = ['travado', 'tranquilo', 'boa', 'inesquecível']
 
-export const slot = (n: number) => String(n).padStart(3, '0')
-
 export function duracao(min: number) {
   if (min < 60) return `${min} min`
   const h = Math.floor(min / 60)

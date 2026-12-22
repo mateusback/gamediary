@@ -1,4 +1,5 @@
 import { convertFileSrc } from '@tauri-apps/api/core'
+import { getCurrentWindow } from '@tauri-apps/api/window'
 import { diaISO, noPC } from './formato'
 import { api, type Biblioteca, type Instalado, type Jogo, type Tarefa } from './api'
 
@@ -43,7 +44,12 @@ function lerRelogio(): Relogio | null {
   }
 }
 
+const TEMA = 'gamediary.tema'
+export type Tema = 'auto' | 'claro' | 'escuro'
+const temaSalvo = localStorage.getItem(TEMA)
+
 export const app = $state({
+  tema: (temaSalvo === 'claro' || temaSalvo === 'escuro' ? temaSalvo : 'auto') as Tema,
   bib: null as Biblioteca | null,
   tela: { tipo: 'continuar' } as Tela,
   relogio: lerRelogio(),
@@ -62,6 +68,16 @@ export const app = $state({
   instalados: [] as Instalado[],
   voz: { pronta: false, baixando: null as number | null, fila: 0 },
 })
+
+/** `auto` segue o Windows. A barra da janela muda junto. */
+export function mudarTema(t: Tema) {
+  app.tema = t
+  localStorage.setItem(TEMA, t)
+  document.documentElement.dataset.tema = t
+  void getCurrentWindow()
+    .setTheme(t === 'auto' ? null : t === 'claro' ? 'light' : 'dark')
+    .catch(() => {})
+}
 
 let fimAviso = 0
 export function avisar(texto: string, erro = false) {

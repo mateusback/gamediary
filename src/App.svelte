@@ -15,8 +15,10 @@
   import Fim from './telas/Fim.svelte'
   import Troca from './telas/Troca.svelte'
   import {
-    app, atual, daTela, escrever, gravarPendentes, lerSteam, matiz, pulsar, recarregar, steamMudou,
+    app, atual, daTela, escrever, gravarPendentes, lerSteam, matiz, mudarTema, pulsar, recarregar, steamMudou,
   } from './lib/estado.svelte'
+
+  mudarTema(app.tema)
 
   onMount(() => {
     void recarregar().then(async () => {
@@ -116,9 +118,9 @@
   .app { display: flex; height: 100%; }
   main { flex: 1; min-width: 0; overflow-y: auto; }
   .aviso {
-    position: fixed; inset: auto auto 24px 50%; transform: translateX(-50%); border: 0; color: var(--texto);
-    padding: 12px 16px; border-radius: 10px; background: var(--alto); font-size: 14px; line-height: 20px;
-    box-shadow: inset 0 0 0 1px var(--fio), 0 8px 24px rgb(0 0 0 / 0.4); max-width: 520px;
+    position: fixed; inset: 24px auto auto 50%; transform: translateX(-50%); border: 0; color: var(--texto);
+    padding: 12px 16px; border-radius: 10px; background: var(--cartao); font-size: 14px; line-height: 20px;
+    box-shadow: inset 0 0 0 1px var(--fio), 0 8px 24px var(--sombra); max-width: 520px;
   }
   .voz {
     position: fixed; right: 24px; bottom: 24px; padding: 8px 12px; border-radius: 8px; font-size: 13px; line-height: 20px;

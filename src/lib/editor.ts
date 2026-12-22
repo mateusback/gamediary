@@ -291,7 +291,7 @@ const cores = HighlightStyle.define([
   { tag: t.strong, fontWeight: '600', color: 'var(--texto)' },
   { tag: t.emphasis, fontStyle: 'italic' },
   { tag: t.strikethrough, textDecoration: 'line-through' },
-  { tag: t.monospace, fontFamily: 'var(--mono)', fontSize: '0.88em' },
+  { tag: t.monospace, fontFamily: 'ui-monospace, Consolas, monospace', fontSize: '0.88em' },
   { tag: [t.processingInstruction, t.meta], color: 'var(--apagado)' },
 ])
 

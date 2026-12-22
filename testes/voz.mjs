@@ -69,7 +69,7 @@ try {
   await p.waitForTimeout(9000)
   await botao('Parar de gravar').click()
   const falado = (Date.now() - t1) / 1000
-  const mono = p.locator('.tocador .mono')
+  const mono = p.locator('.tocador .tempo')
   await ate(async () => /0:0[1-9]|0:1/.test(await mono.innerText()), 10)
   const [m, seg] = (await mono.innerText()).split(':').map(Number)
   console.log('gravado', falado, 's; no arquivo', m * 60 + seg, 's')

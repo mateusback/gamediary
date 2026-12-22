@@ -40,7 +40,7 @@
     {#if t.anexo}<img src={anexo(t.anexo)} alt="" loading="lazy" />{/if}
   </div>
   {@render children?.()}
-  {#if t.feita_em}<span class="mono">{dataCurta(t.feita_em)}</span>{/if}
+  {#if t.feita_em}<span class="num">{dataCurta(t.feita_em)}</span>{/if}
   {#if mover && app.bib?.jogos.length}
     <select class="campo" aria-label="Mover para um jogo" onchange={levar}>
       <option value="">Mover para</option>
@@ -54,15 +54,15 @@
 
 <style>
   li { display: flex; align-items: flex-start; gap: 12px; padding: 8px; margin: 0 -8px; border-radius: 8px; list-style: none; }
-  li:hover { background: rgb(237 237 237 / 0.03); }
+  li:hover { background: color-mix(in oklch, var(--alto) 50%, transparent); }
   .caixa { margin-top: 3px; }
   div { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
   .texto { overflow-wrap: anywhere; }
-  .feita .texto { color: var(--apagado); text-decoration: line-through; text-decoration-color: rgb(136 136 142 / 0.5); }
+  .feita .texto { color: var(--apagado); text-decoration: line-through; text-decoration-color: var(--fio); }
   .origem { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; line-height: 20px; color: var(--apagado); }
   .origem:hover { color: var(--acento); }
   img { flex-basis: 100%; width: 0; max-width: 240px; max-height: 136px; object-fit: cover; border-radius: 8px; margin-top: 4px; }
-  .mono { color: var(--apagado); line-height: 22px; }
+  .num { font-size: 13px; color: var(--apagado); line-height: 22px; }
   .campo { width: 136px; height: 28px; font-size: 13px; padding: 0 8px; }
   .icone { margin: -3px 0; opacity: 0; }
   li:hover .icone, .icone:focus-visible { opacity: 1; }

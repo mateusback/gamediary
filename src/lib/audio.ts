@@ -17,7 +17,7 @@ export function criarTocador(src: string) {
   barra.value = '0'
   barra.setAttribute('aria-label', 'Posição no áudio')
   const tempo = document.createElement('span')
-  tempo.className = 'mono'
+  tempo.className = 'num tempo'
   tempo.textContent = '0:00'
   el.append(botao, barra, tempo)
 
