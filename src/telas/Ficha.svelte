@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tx } from '../lib/idioma'
   import Search from '@lucide/svelte/icons/search'
   import { api, type DadosJogo, type Janela, type JogoSteam, type JogoXbox } from '../lib/api'
   import { anexo, app, dados, foco, ir, jogoDe, recarregar, tentar } from '../lib/estado.svelte'
@@ -86,13 +87,13 @@
 
 <dialog {@attach (x) => x.showModal()} onclose={fechar} aria-labelledby="t-ficha">
   <form onsubmit={salvar}>
-    <h2 id="t-ficha">{antes ? 'Editar jogo' : 'Adicionar jogo'}</h2>
-    <label>Nome
+    <h2 id="t-ficha">{antes ? tx('Editar jogo') : tx('Adicionar jogo')}</h2>
+    <label>{tx('Nome')}
       <span class="nome">
         <!-- svelte-ignore a11y_autofocus -->
         <input class="campo" bind:value={d.nome} autofocus />
         <button type="button" class="botao" onclick={buscar} disabled={buscando || !d.nome.trim()}>
-          <Search size={16} />{buscando ? 'Buscando' : 'Buscar capa'}
+          <Search size={16} />{buscando ? tx('Buscando') : tx('Buscar capa')}
         </button>
       </span>
     </label>
@@ -101,52 +102,52 @@
         {#each achados as a (a.id)}
           <li><button type="button" onclick={() => escolher(a)}><img src={a.miniatura} alt="" />{a.nome}</button></li>
         {:else}
-          <li class="meta">Não achei a capa. Dá para adicionar mesmo assim e escolher uma imagem sua</li>
+          <li class="meta">{tx('Não achei a capa. Dá para adicionar mesmo assim e escolher uma imagem sua')}</li>
         {/each}
       </ul>
     {:else if d.steam}
       <p class="meta">
-        {noPC(d.plataforma) ? 'Com capa, e o botão Jogar abre pela Steam' : 'Com a capa da Steam. O tempo conta no botão Jogar, sem abrir nada no PC'}
-        <button type="button" class="tirar" onclick={() => (d.steam = null)}>Desligar</button>
+        {noPC(d.plataforma) ? tx('Com capa, e o botão Jogar abre pela Steam') : tx('Com a capa da Steam. O tempo conta no botão Jogar, sem abrir nada no PC')}
+        <button type="button" class="tirar" onclick={() => (d.steam = null)}>{tx('Desligar')}</button>
       </p>
     {:else if xbox}
-      <p class="meta capa"><img src={xbox.miniatura} alt="" />A capa entra quando você salvar</p>
+      <p class="meta capa"><img src={xbox.miniatura} alt="" />{tx('A capa entra quando você salvar')}</p>
     {/if}
     <div class="dois">
-      <label>Situação
+      <label>{tx('Situação')}
         <select class="campo" bind:value={d.status}>{#each STATUS as [v, n]}<option value={v}>{n}</option>{/each}</select>
       </label>
-      <label>Plataforma
+      <label>{tx('Plataforma')}
         <input class="campo" list="plataformas" bind:value={() => d.plataforma ?? '', (v) => (d.plataforma = v || null)} />
       </label>
       <datalist id="plataformas">
-        {#each ['PC', 'PlayStation 5', 'PlayStation 4', 'Xbox Series', 'Switch', 'Switch 2', 'Steam Deck', 'Celular', 'Emulador'] as p}<option value={p}></option>{/each}
+        {#each ['PC', 'PlayStation 5', 'PlayStation 4', 'Xbox Series', 'Switch', 'Switch 2', 'Steam Deck', tx('Celular'), tx('Emulador')] as p}<option value={p}></option>{/each}
       </datalist>
     </div>
     {#if noPC(d.plataforma) && !d.steam}
       {#if janelas}
         <div class="programas">
-          <p class="meta">{janelas.length ? 'Qual destes é o jogo?' : 'Não vi nenhum jogo aberto.'} {janelas.length ? 'Se ele não estiver aqui, abra' : 'Abra'} o jogo e <button type="button" class="tirar solto" onclick={verJanelas}>procure de novo</button></p>
+          <p class="meta">{janelas.length ? tx('Qual destes é o jogo?') : tx('Não vi nenhum jogo aberto.')} {janelas.length ? tx('Se ele não estiver aqui, abra o jogo e') : tx('Abra o jogo e')} <button type="button" class="tirar solto" onclick={verJanelas}>{tx('procure de novo')}</button></p>
           <ul>{#each janelas as p (p.programa)}<li><button type="button" onclick={() => ligar(p.programa)}><span>{p.titulo}</span><span class="meta">{p.programa}</span></button></li>{/each}</ul>
         </div>
       {:else if programas.length}
         <p class="meta">
-          Percebo sozinho quando este jogo abre e fecha
-          <button type="button" class="tirar" onclick={verJanelas}>{d.programa ? 'Trocar programa' : 'Escolher outro programa'}</button>
-          {#if d.programa}<button type="button" class="tirar" onclick={() => (d.programa = null)}>Desligar</button>{/if}
+          {tx('Percebo sozinho quando este jogo abre e fecha')}
+          <button type="button" class="tirar" onclick={verJanelas}>{d.programa ? tx('Trocar programa') : tx('Escolher outro programa')}</button>
+          {#if d.programa}<button type="button" class="tirar" onclick={() => (d.programa = null)}>{tx('Desligar')}</button>{/if}
         </p>
       {:else}
-        <p class="meta">Jogo de fora da Steam? Deixe ele aberto e <button type="button" class="tirar solto" onclick={verJanelas}>diga qual é o programa</button> para eu perceber quando ele abre e fecha</p>
+        <p class="meta">{tx('Jogo de fora da Steam? Deixe ele aberto e')} <button type="button" class="tirar solto" onclick={verJanelas}>{tx('diga qual é o programa')}</button> {tx('para eu perceber quando ele abre e fecha')}</p>
       {/if}
     {/if}
     <div class="capa">
-      {#if d.capa}<img src={anexo(d.capa)} alt="Capa" />{/if}
-      <button type="button" class="botao quieto" onclick={() => seletor.click()}>{d.capa ? 'Trocar a capa' : 'Escolher uma capa'}</button>
+      {#if d.capa}<img src={anexo(d.capa)} alt={tx('Capa')} />{/if}
+      <button type="button" class="botao quieto" onclick={() => seletor.click()}>{d.capa ? tx('Trocar a capa') : tx('Escolher uma capa')}</button>
       <input bind:this={seletor} type="file" accept="image/*" hidden onchange={(e) => capa(e.currentTarget.files?.[0])} />
     </div>
     <footer>
-      <button type="button" class="botao quieto" onclick={fechar}>Cancelar</button>
-      <button class="botao forte" disabled={salvando || !d.nome.trim()}>{salvando ? 'Salvando' : antes ? 'Salvar' : 'Adicionar'}</button>
+      <button type="button" class="botao quieto" onclick={fechar}>{tx('Cancelar')}</button>
+      <button class="botao forte" disabled={salvando || !d.nome.trim()}>{salvando ? tx('Salvando') : antes ? tx('Salvar') : tx('Adicionar')}</button>
     </footer>
   </form>
 </dialog>

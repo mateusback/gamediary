@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tx } from '../lib/idioma'
   import { onMount } from 'svelte'
   import { ask } from '@tauri-apps/plugin-dialog'
   import Trash2 from '@lucide/svelte/icons/trash-2'
@@ -59,8 +60,8 @@
   })
 
   async function apagar() {
-    const sim = await ask('Dá para recuperar pela Lixeira do Windows. Fotos e áudios continuam na pasta Anexos.', {
-      title: 'Apagar sessão', kind: 'warning', okLabel: 'Apagar', cancelLabel: 'Cancelar',
+    const sim = await ask(tx('Dá para recuperar pela Lixeira do Windows. Fotos e áudios continuam na pasta Anexos.'), {
+      title: tx('Apagar sessão'), kind: 'warning', okLabel: tx('Apagar'), cancelLabel: tx('Cancelar'),
     })
     if (!sim) return
     sujo = false
@@ -68,7 +69,7 @@
     if (await tentar(() => api.apagar(jogo, id))) {
       s = null
       await ir({ tipo: 'jogo', jogo })
-      avisar('Sessão na Lixeira')
+      avisar(tx('Sessão na Lixeira'))
     }
   }
 </script>
@@ -77,27 +78,27 @@
   <article>
     <header>
       <button class="volta" onclick={() => ir({ tipo: 'jogo', jogo })}>{j?.nome ?? jogo}</button>
-      <button class="icone" onclick={apagar} aria-label="Apagar sessão" title="Apagar sessão"><Trash2 size={16} /></button>
+      <button class="icone" onclick={apagar} aria-label={tx('Apagar sessão')} title={tx('Apagar sessão')}><Trash2 size={16} /></button>
     </header>
 
-    <input class="titulo" bind:value={s.titulo} oninput={mudou} placeholder="Dê um nome para esse dia" aria-label="Título"
+    <input class="titulo" bind:value={s.titulo} oninput={mudou} placeholder={tx('Dê um nome para esse dia')} aria-label={tx('Título')}
       onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); folha?.focar() } }} />
 
     <div class="dados">
-      <label>Quando
+      <label>{tx('Quando')}
         <input class="campo" type="datetime-local" value={s.data}
           onchange={(e) => { if (e.currentTarget.value) { s!.data = e.currentTarget.value; mudou() } }} /></label>
-      <label>Minutos
+      <label>{tx('Minutos')}
         <input class="campo minutos" type="number" min="0" max="6000" value={s.minutos || ''}
           oninput={(e) => { s!.minutos = Math.min(6000, Math.max(0, Math.round(e.currentTarget.valueAsNumber || 0))); mudou() }} /></label>
       <Humor valor={s.como_foi} mudar={(v) => { s!.como_foi = v; mudou() }} />
     </div>
 
-    <Folha bind:this={folha} inicial={s.corpo} rotulo="O que aconteceu" dica="O que aconteceu hoje" focar={!s.corpo} {falar}
+    <Folha bind:this={folha} inicial={s.corpo} rotulo={tx('O que aconteceu')} dica={tx('O que aconteceu hoje')} focar={!s.corpo} {falar}
       mudou={(t) => { s!.corpo = t; mudou() }} />
   </article>
 {:else if falhou}
-  <article><p class="vazio">Essa sessão não está mais na pasta do diário</p></article>
+  <article><p class="vazio">{tx('Essa sessão não está mais na pasta do diário')}</p></article>
 {/if}
 
 <style>

@@ -1,7 +1,10 @@
 // Regras da folha, sem abrir o app: node testes/blocos.mjs
 import assert from 'node:assert/strict'
 import { EditorState, Text } from '@codemirror/state'
-import { blocos, cartoes, colarBlocos, folha, moverBloco, ondeEntra } from '../src/lib/blocos.ts'
+
+// O idioma da interface fica no navegador, que aqui não existe.
+globalThis.localStorage = { getItem: () => 'pt' }
+const { blocos, cartoes, colarBlocos, folha, moverBloco, ondeEntra } = await import('../src/lib/blocos.ts')
 
 // `|` é o cursor.
 const entra = (t) => {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { LOCAL, tx } from '../lib/idioma'
   import Play from '@lucide/svelte/icons/play'
   import { api, type Tarefa as T } from '../lib/api'
   import {
@@ -52,13 +53,13 @@
     const nome = j.nome
     const deu = await tentar(async () => {
       await api.editarJogo(j.id, { ...dados(j), status: 'zerado' })
-      await api.focar(null, 0, 'zerei')
+      await api.focar(null, 0, tx('zerei'))
     })
     await recarregar()
-    if (deu) avisar(`${nome} zerado`)
+    if (deu) avisar(tx('{nome} zerado', { nome }))
   }
 
-  const TEMPOS = [[30, '30 min'], [60, '1 h'], [120, '2 h'], [0, 'sem limite']] as const
+  const TEMPOS = [[30, '30 min'], [60, duracao(60)], [120, duracao(120)], [0, tx('sem limite')]] as const
 
   // Tempo por semana, terminando na atual. Página escrita sem jogar não entra.
   const SEMANAS = 12
@@ -70,7 +71,7 @@
       const ate = new Date(de.getFullYear(), de.getMonth(), de.getDate() + 7)
       const [x, y] = [diaISO(de), diaISO(ate)]
       const min = jogos.flatMap((g) => g.sessoes).filter((s) => s.data >= x && s.data < y).reduce((t, s) => t + s.minutos, 0)
-      return { min, dica: `Semana de ${dataCurta(x)}: ${min ? duracao(min) : 'sem jogar'}` }
+      return { min, dica: tx('Semana de {dia}: {tempo}', { dia: dataCurta(x), tempo: min ? duracao(min) : tx('sem jogar') }) }
     })
     const maior = Math.max(60, ...l.map((s) => s.min))
     return l.map((s) => ({ ...s, alto: s.min / maior }))
@@ -78,8 +79,8 @@
   const mes = $derived.by(() => {
     const l = jogos.flatMap((x) => x.sessoes).filter((s) => joguei(s) && s.data.startsWith(hoje.slice(0, 7)))
     const min = l.reduce((a, s) => a + s.minutos, 0)
-    const nome = new Date(app.agora).toLocaleDateString('pt-BR', { month: 'long' })
-    return l.length ? `${plural(l.length, 'sessão', 'sessões')} e ${duracao(min)} em ${nome}` : `Nenhuma sessão em ${nome} ainda`
+    const nome = new Date(app.agora).toLocaleDateString(LOCAL, { month: 'long' })
+    return l.length ? tx('{sessoes} e {tempo} em {mes}', { sessoes: plural(l.length, 'sessão', 'sessões'), tempo: duracao(min), mes: nome }) : tx('Nenhuma sessão em {mes} ainda', { mes: nome })
   })
 </script>
 
@@ -96,32 +97,32 @@
       </div>
 
       {#if f.feitas >= f.meta}
-        <h1>Combinado cumprido</h1>
+        <h1>{tx('Combinado cumprido')}</h1>
         <div class="acoes">
-          <button class="botao forte" onclick={renovar}>Mais 5 sessões</button>
-          <button class="botao" onclick={zerei}>Zerei</button>
-          <button class="botao quieto" onclick={() => (app.troca = '')}>Escolher outro</button>
+          <button class="botao forte" onclick={renovar}>{tx('Mais 5 sessões')}</button>
+          <button class="botao" onclick={zerei}>{tx('Zerei')}</button>
+          <button class="botao quieto" onclick={() => (app.troca = '')}>{tx('Escolher outro')}</button>
         </div>
       {:else}
         <input
-          class="passo" aria-label="Próximo passo" value={passo} placeholder="Por onde você começa" spellcheck="false"
+          class="passo" aria-label={tx('Próximo passo')} value={passo} placeholder={tx('Por onde você começa')} spellcheck="false"
           oninput={(e) => (rascunho = e.currentTarget.value)}
           onblur={() => tentar(salvarPasso)}
           onkeydown={(e) => e.key === 'Enter' && jogar(j)}
         />
         {#if ultima}
           <button class="parou" onclick={() => ir({ tipo: 'sessao', jogo: j.id, sessao: ultima.id })}>
-            Da última vez, {faz(ultima.data)}: {ultima.resumo || ultima.titulo || (deixou(ultima) ? `você deixou ${deixou(ultima)}` : 'você não escreveu nada')}
+            {tx('Da última vez, {quando}: {texto}', { quando: faz(ultima.data), texto: ultima.resumo || ultima.titulo || (deixou(ultima) ? tx('você deixou {oque}', { oque: deixou(ultima) }) : tx('você não escreveu nada')) })}
           </button>
         {/if}
         <div class="acoes">
-          <button class="botao forte" onclick={() => jogar(j)}><Play size={16} />Jogar</button>
-          <label class="tempo">por
-            <select value={app.alvo} onchange={(e) => mudarAlvo(Number(e.currentTarget.value))} aria-label="Quanto tempo">
+          <button class="botao forte" onclick={() => jogar(j)}><Play size={16} />{tx('Jogar')}</button>
+          <label class="tempo">{tx('por')}
+            <select value={app.alvo} onchange={(e) => mudarAlvo(Number(e.currentTarget.value))} aria-label={tx('Quanto tempo')}>
               {#each TEMPOS as [min, nome]}<option value={min}>{nome}</option>{/each}
             </select>
           </label>
-          <button class="botao quieto depois-de" onclick={() => jaJoguei(j)}>Já joguei</button>
+          <button class="botao quieto depois-de" onclick={() => jaJoguei(j)}>{tx('Já joguei')}</button>
         </div>
       {/if}
     </section>
@@ -129,38 +130,38 @@
     <div class="duas">
       <section>
         <header>
-          <h2>Para fazer</h2>
-          <button class="botao quieto" onclick={() => escrever(j.id)}>Escrever no diário</button>
+          <h2>{tx('Para fazer')}</h2>
+          <button class="botao quieto" onclick={() => escrever(j.id)}>{tx('Escrever no diário')}</button>
         </header>
-        <NovaTarefa jogo={j.id} dica="Algo para tentar, ou um link" />
+        <NovaTarefa jogo={j.id} dica={tx('Algo para tentar, ou um link')} />
         <ul>
           {#each abertas.slice(0, 5) as t (t.arquivo + t.linha + t.bruto)}
             <Tarefa {t} jogo={j.id}>
               {#if t.texto && t.texto !== passo}
-                <button class="agora" onclick={() => fazerAgora(t)} title="Virar o próximo passo">Fazer agora</button>
+                <button class="agora" onclick={() => fazerAgora(t)} title={tx('Virar o próximo passo')}>{tx('Fazer agora')}</button>
               {/if}
             </Tarefa>
           {/each}
         </ul>
         {#if abertas.length > 5}
-          <button class="mais" onclick={() => ir({ tipo: 'jogo', jogo: j.id })}>Ver mais {abertas.length - 5}</button>
+          <button class="mais" onclick={() => ir({ tipo: 'jogo', jogo: j.id })}>{tx('Ver mais {n}', { n: abertas.length - 5 })}</button>
         {/if}
 
         {#if links.length}
-          <h2 class="depois">Para ver depois de jogar</h2>
+          <h2 class="depois">{tx('Para ver depois de jogar')}</h2>
           {#if jogouHoje || verLinks}
             <ul>{#each links as t (t.arquivo + t.linha + t.bruto)}<Tarefa {t} jogo={j.id} />{/each}</ul>
           {:else}
             <p class="vazio">
-              {plural(links.length, 'link guardado', 'links guardados')} para depois da sessão de hoje
-              <button class="mesmo" onclick={() => (verLinks = true)}>Ver mesmo assim</button>
+              {tx('{links} para depois da sessão de hoje', { links: plural(links.length, 'link guardado', 'links guardados') })}
+              <button class="mesmo" onclick={() => (verLinks = true)}>{tx('Ver mesmo assim')}</button>
             </p>
           {/if}
         {/if}
       </section>
 
       <aside>
-        <h2>Suas semanas</h2>
+        <h2>{tx('Suas semanas')}</h2>
         <div class="semanas" role="img" aria-label={mes}>
           {#each semanas as s, i}
             <span title={s.dica}><i class={{ atual: i === SEMANAS - 1 }} style:--a={s.alto}></i></span>
@@ -169,13 +170,13 @@
         <p class="meta">{mes}</p>
         <label class="vigia">
           <input type="checkbox" class="caixa" checked={app.vigiar} onchange={(e) => mudarVigia(e.currentTarget.checked)} />
-          Me lembrar dele quando eu abrir outro jogo na Steam
+          {tx('Me lembrar dele quando eu abrir outro jogo na Steam')}
         </label>
         <label class="vigia">
           <input type="checkbox" class="caixa" checked={app.comWindows} onchange={(e) => tentar(() => api.mudarComWindows(e.currentTarget.checked))} />
-          Abrir com o Windows, na bandeja
+          {tx('Abrir com o Windows, na bandeja')}
         </label>
-        <button class="mais" onclick={() => (app.troca = '')}>Trocar de jogo</button>
+        <button class="mais" onclick={() => (app.troca = '')}>{tx('Trocar de jogo')}</button>
       </aside>
     </div>
   </div>

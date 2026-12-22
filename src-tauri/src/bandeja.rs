@@ -1,5 +1,6 @@
 //! Ícone perto do relógio e início junto com o Windows.
 
+use crate::idioma::tx;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{App, AppHandle, Emitter, Manager, Wry};
@@ -17,8 +18,20 @@ fn valor() -> &'static str {
     if std::env::var_os("GAMEDIARY_CONFIG").is_some() { "Gamediary (teste)" } else { NOME }
 }
 
-/// O item do menu, para acompanhar a opção de dentro do app.
-struct Inicio(CheckMenuItem<Wry>);
+/// Os itens do menu, para acompanhar a opção de dentro do app e o idioma.
+struct Itens {
+    abrir: MenuItem<Wry>,
+    inicio: CheckMenuItem<Wry>,
+    sair: MenuItem<Wry>,
+}
+
+pub fn traduzir(app: &AppHandle) {
+    if let Some(i) = app.try_state::<Itens>() {
+        let _ = i.abrir.set_text(tx("Abrir", "Open"));
+        let _ = i.inicio.set_text(tx("Abrir com o Windows", "Start with Windows"));
+        let _ = i.sair.set_text(tx("Sair", "Quit"));
+    }
+}
 
 pub fn com_windows() -> bool {
     RegKey::predef(HKEY_CURRENT_USER)
@@ -43,8 +56,8 @@ pub fn abrir_com_windows(sim: bool) -> std::io::Result<()> {
 pub fn mudar_inicio(app: &AppHandle, sim: bool) -> std::io::Result<()> {
     let r = abrir_com_windows(sim);
     let agora = com_windows();
-    if let Some(i) = app.try_state::<Inicio>() {
-        let _ = i.0.set_checked(agora);
+    if let Some(i) = app.try_state::<Itens>() {
+        let _ = i.inicio.set_checked(agora);
     }
     let _ = app.emit("inicio", agora);
     r
@@ -57,7 +70,7 @@ pub fn criar(app: &App) -> tauri::Result<()> {
     let sair = MenuItem::with_id(app, "sair", "Sair", true, None::<&str>)?;
     let linha = PredefinedMenuItem::separator(app)?;
     let menu = Menu::with_items(app, &[&abrir, &inicio, &linha, &sair])?;
-    app.manage(Inicio(inicio));
+    app.manage(Itens { abrir, inicio, sair });
     let mut icone = TrayIconBuilder::with_id("bandeja")
         .tooltip(NOME)
         .menu(&menu)

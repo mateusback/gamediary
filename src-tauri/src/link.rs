@@ -99,7 +99,7 @@ fn baixar(url: &str, max: u64) -> Option<(Vec<u8>, String, String)> {
     let mut r = ureq::Agent::with_parts(cfg, DefaultConnector::default(), SoInternet::default())
         .get(url)
         .header("accept", "text/html,application/xhtml+xml,image/*,*/*;q=0.8")
-        .header("accept-language", "pt-BR,pt;q=0.9,en;q=0.7")
+        .header("accept-language", crate::idioma::tx("pt-BR,pt;q=0.9,en;q=0.7", "en-US,en;q=0.9"))
         .call()
         .ok()?;
     let tipo = r.headers().get("content-type").and_then(|v| v.to_str().ok()).unwrap_or("").to_lowercase();
@@ -177,11 +177,14 @@ fn da_pagina(u: &Url) -> Res<Previa> {
 
 /// A Steam põe a promoção do dia no título, e ela ficaria velha na nota.
 fn sem_promocao(t: &str) -> String {
-    let nome = t.strip_suffix(" no Steam").unwrap_or(t);
-    match nome.strip_prefix("Economize ").and_then(|r| r.split_once("% em ")) {
-        Some((n, jogo)) if n.chars().all(|c| c.is_ascii_digit()) => jogo.into(),
-        _ => nome.into(),
+    for (fim, economize, em) in [(" no Steam", "Economize ", "% em "), (" on Steam", "Save ", "% on ")] {
+        let Some(nome) = t.strip_suffix(fim) else { continue };
+        return match nome.strip_prefix(economize).and_then(|r| r.split_once(em)) {
+            Some((n, jogo)) if n.chars().all(|c| c.is_ascii_digit()) => jogo.into(),
+            _ => nome.into(),
+        };
     }
+    t.into()
 }
 
 fn em_texto(b: &[u8], tipo: &str) -> String {
@@ -342,6 +345,8 @@ mod testes {
     fn steam_sem_promocao() {
         assert_eq!(sem_promocao("Economize 50% em Hollow Knight no Steam"), "Hollow Knight");
         assert_eq!(sem_promocao("Hades no Steam"), "Hades");
+        assert_eq!(sem_promocao("Save 50% on Hollow Knight on Steam"), "Hollow Knight");
+        assert_eq!(sem_promocao("Hades on Steam"), "Hades");
     }
 
     #[test]

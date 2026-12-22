@@ -88,7 +88,7 @@ pub fn transcrever(motor: &Path, modelos: &Path, wav: &[u8], dicas: &str) -> Res
     let saida = Command::new(motor.join("whisper-cli.exe"))
         .arg("-m").arg(modelos.join(MODELO))
         .arg("-f").arg(&tmp)
-        .args(["-l", "pt", "-nt", "-np", "-sns", "-t", &nucleos.to_string()])
+        .args(["-l", crate::idioma::tx("pt", "en"), "-nt", "-np", "-sns", "-t", &nucleos.to_string()])
         // Sem o detector de voz, o Whisper inventa frases no silêncio.
         .args(["--vad", "-vp", "200", "-vm"]).arg(motor.join("silero.bin"))
         .args(["--prompt", dicas])

@@ -20,9 +20,6 @@ You own a hundred games. You open Steam, scroll for a while, start something new
 
 Gamediary isn't another backlog to organize. You pick **one** game, commit to a few sessions, and every time you come back it shows the next thing to do and a Play button.
 
-> [!NOTE]
-> The app's interface is in Brazilian Portuguese for now, and so is voice transcription.
-
 ## How it works
 
 ### 1. Pick one of three
@@ -67,6 +64,7 @@ Each game keeps its whole story: sessions, to-dos, builds and secrets.
 - **Search everything** with <kbd>Ctrl</kbd> <kbd>K</kbd>.
 - **For streamers.** The current game is written to a local file your overlay can read.
 - **Light and dark**, following Windows.
+- **English and Brazilian Portuguese**, voice transcription included. It follows Windows, and the button next to the logo switches.
 - **Updates itself** with one click.
 
 ## Your notes are yours
@@ -83,6 +81,8 @@ Gamediary/
       ├─ Para fazer.md     to-dos
       └─ Diário/           one file per session
 ```
+
+File and folder names stay in Portuguese in both languages, so the same diary works in either one.
 
 There's no account, no telemetry and no Gamediary server. The app goes online only to fetch covers from the Steam and Xbox stores, preview links you paste, check GitHub for updates, and download the transcription model once (264 MB) if you ask for it. After that, audio is transcribed offline and never leaves your PC.
 

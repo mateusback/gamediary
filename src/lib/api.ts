@@ -1,4 +1,8 @@
-import { invoke } from '@tauri-apps/api/core'
+import { invoke as chamar } from '@tauri-apps/api/core'
+import { txErro } from './idioma'
+
+const invoke = <T>(...a: Parameters<typeof chamar>) =>
+  chamar<T>(...a).catch((e) => Promise.reject(typeof e === 'string' ? txErro(e) : e))
 
 export interface Tarefa {
   arquivo: string
@@ -141,6 +145,7 @@ export const api = {
   esconder: () => invoke<void>('esconder'),
   comWindows: () => invoke<boolean>('com_windows'),
   mudarComWindows: (sim: boolean) => invoke<void>('mudar_com_windows', { sim }),
+  mudarIdioma: (ingles: boolean) => invoke<void>('mudar_idioma', { ingles }),
   sair: () => invoke<void>('sair'),
   chamar: () => invoke<void>('chamar'),
   vozPronta: () => invoke<boolean>('voz_pronta'),

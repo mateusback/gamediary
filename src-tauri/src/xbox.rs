@@ -2,6 +2,7 @@
 //! Só roda quando a pessoa pede.
 
 use crate::cofre::Res;
+use crate::idioma::tx;
 use crate::steam::{agente, baixar, json};
 use serde::Serialize;
 use serde_json::Value;
@@ -31,8 +32,8 @@ pub fn buscar(termo: &str) -> Res<Vec<JogoXbox>> {
         agente()
             .get(format!("{BASE}/productFamilies/autosuggest"))
             .query("query", termo)
-            .query("market", "BR")
-            .query("languages", "pt-BR")
+            .query("market", tx("BR", "US"))
+            .query("languages", tx("pt-BR", "en-US"))
             .query("productFamilyNames", "Games")
             .query("platformdependencyname", "windows.desktop"),
     )?;
@@ -64,8 +65,8 @@ pub fn artes(id: &str) -> Res<(Option<Vec<u8>>, Option<Vec<u8>>)> {
         agente()
             .get(format!("{BASE}/products"))
             .query("bigIds", id)
-            .query("market", "BR")
-            .query("languages", "pt-BR")
+            .query("market", tx("BR", "US"))
+            .query("languages", tx("pt-BR", "en-US"))
             .query("fieldsTemplate", "Details"),
     )?;
     let imagens = v["Products"][0]["LocalizedProperties"][0]["Images"].as_array().cloned().unwrap_or_default();

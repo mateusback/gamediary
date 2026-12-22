@@ -1,7 +1,8 @@
+import { tx } from './idioma'
 import { api } from './api'
 import { anexo, app, avisar, recarregar, tentar } from './estado.svelte'
 
-export const rotuloVoz = () => (app.voz.pronta ? 'Passar para texto' : 'Passar para texto (baixa 264 MB uma vez)')
+export const rotuloVoz = () => (app.voz.pronta ? tx('Passar para texto') : tx('Passar para texto (baixa 264 MB uma vez)'))
 
 let baixando: Promise<void> | null = null
 function preparar() {
@@ -33,14 +34,14 @@ export async function entregarFala(jogo: string, sessao: string, nome: string, t
   if (pagina?.chave === `${jogo}/${sessao}`) return pagina.por(nome, texto)
   await api.juntarFala(jogo, sessao, nome, texto)
   await recarregar()
-  avisar('O que você falou já está na nota')
+  avisar(tx('O que você falou já está na nota'))
 }
 
 /** Transcreve sem prender ninguém na tela. `texto` pode já estar a caminho. */
 export const falaDepois = (jogo: string, sessao: string, nome: string, texto = transcrever(nome, jogo)) =>
   tentar(async () => {
     const t = await texto
-    if (!t) return avisar('Não ouvi nenhuma fala nesse áudio')
+    if (!t) return avisar(tx('Não ouvi nenhuma fala nesse áudio'))
     await entregarFala(jogo, sessao, nome, t)
   })
 
@@ -84,7 +85,7 @@ export async function transcrever(nome: string, jogo: string) {
     app.voz.fila++
     naFila = true
     const r = await fetch(anexo(nome))
-    if (!r.ok) throw new Error('Não encontrei esse áudio na pasta Anexos')
+    if (!r.ok) throw new Error(tx('Não encontrei esse áudio na pasta Anexos'))
     return await api.transcrever(await paraWav(await r.arrayBuffer()), jogo)
   } finally {
     falando.delete(nome)

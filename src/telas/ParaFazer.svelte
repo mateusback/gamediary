@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tx } from '../lib/idioma'
   import { app, ir, matiz } from '../lib/estado.svelte'
   import NovaTarefa from './NovaTarefa.svelte'
   import Tarefa from './Tarefa.svelte'
@@ -11,17 +12,17 @@
 
 <div class="pagina">
   <header>
-    <h1>Para fazer</h1>
-    <div class="abas" role="group" aria-label="Mostrar">
-      <button aria-pressed={!feitas} onclick={() => (feitas = false)}>Abertas</button>
-      <button aria-pressed={feitas} onclick={() => (feitas = true)}>Feitas</button>
+    <h1>{tx('Para fazer')}</h1>
+    <div class="abas" role="group" aria-label={tx('Mostrar')}>
+      <button aria-pressed={!feitas} onclick={() => (feitas = false)}>{tx('Abertas')}</button>
+      <button aria-pressed={feitas} onclick={() => (feitas = true)}>{tx('Feitas')}</button>
     </div>
   </header>
-  <NovaTarefa escolher dica="Uma dica, um link, algo para tentar" />
+  <NovaTarefa escolher dica={tx('Uma dica, um link, algo para tentar')} />
 
   {#if entrada.length}
     <section>
-      <h2>Caixa de entrada</h2>
+      <h2>{tx('Caixa de entrada')}</h2>
       <ul>{#each entrada as t (t.arquivo + t.linha + t.bruto)}<Tarefa {t} mover />{/each}</ul>
     </section>
   {/if}
@@ -34,8 +35,8 @@
   {#if !entrada.length && !grupos.length}
     <p class="vazio">
       {feitas
-        ? 'O que você marcar como feito aparece aqui'
-        : 'Viu algo legal sobre um jogo? Cole o link aqui, ou aperte Ctrl Alt G de qualquer lugar do Windows'}
+        ? tx('O que você marcar como feito aparece aqui')
+        : tx('Viu algo legal sobre um jogo? Cole o link aqui, ou aperte Ctrl Alt G de qualquer lugar do Windows')}
     </p>
   {/if}
 </div>

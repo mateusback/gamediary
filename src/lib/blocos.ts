@@ -5,6 +5,7 @@ import {
 } from '@codemirror/state'
 import { Decoration, EditorView, keymap, ViewPlugin, WidgetType } from '@codemirror/view'
 import type { Previa } from './api'
+import { tx } from './idioma.ts'
 
 const ANEXO = /^\s*!\[\[[^\]]+\]\]\s*$/
 export const LINK = /^\s*https?:\/\/[^\s<>]+\s*$/
@@ -53,7 +54,7 @@ export function moverBloco(state: EditorState, i: number, j: number): Transactio
   let insert = ''
   let novo = 0
   const lugares = state.field(reservas, false) ?? []
-  const effects: StateEffect<unknown>[] = [EditorView.announce.of(`Posição ${j + 1} de ${bs.length}`)]
+  const effects: StateEffect<unknown>[] = [EditorView.announce.of(tx('Posição {n} de {total}', { n: j + 1, total: bs.length }))]
   for (let k = a; k <= b; k++) {
     const o = bs[ordem[k]]
     const agora = bs[a].de + insert.length
@@ -300,7 +301,7 @@ class Alca {
     this.v = v
     this.botao.className = 'cm-alca'
     this.botao.innerHTML = ALCA
-    this.botao.title = 'Arraste para mudar de lugar. No teclado, Alt com as setas'
+    this.botao.title = tx('Arraste para mudar de lugar. No teclado, Alt com as setas')
     this.botao.setAttribute('aria-hidden', 'true')
     this.botao.onpointerdown = (e) => this.pegar(e, this.bloco)
     this.destino.className = 'cm-destino'

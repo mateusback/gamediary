@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { idioma, tx } from './lib/idioma'
   import { onMount } from 'svelte'
   import { api } from './lib/api'
   import { listen } from '@tauri-apps/api/event'
@@ -22,6 +23,7 @@
 
   const BANDEJA = 'gamediary.bandeja'
   mudarTema(app.tema)
+  void api.mudarIdioma(idioma === 'en').catch(() => {})
 
   /** A Steam fala primeiro: um jogo dela não conta de novo como programa. */
   let pronto = $state(false)
@@ -68,7 +70,7 @@
       if (!(await gravarPendentes()) || !(await tentar(api.esconder)) || localStorage.getItem(BANDEJA)) return
       localStorage.setItem(BANDEJA, 'sim')
       await api
-        .notificar('O Gamediary continua aberto', 'Ele fica perto do relógio. Para encerrar, clique nele com o botão direito e em Sair')
+        .notificar(tx('O Gamediary continua aberto'), tx('Ele fica perto do relógio. Para encerrar, clique nele com o botão direito e em Sair'))
         .catch(() => {})
     })
     const sair = listen('sair', async () => {
@@ -147,14 +149,14 @@
   {/if}
   {#if app.bib && app.captura}<Captura />{/if}
   {#if app.voz.baixando !== null}
-    <div class="voz" role="status">Baixando o reconhecimento de voz, {app.voz.baixando}%</div>
+    <div class="voz" role="status">{tx('Baixando o reconhecimento de voz, {n}%', { n: app.voz.baixando })}</div>
   {:else if app.voz.fila}
-    <div class="voz" role="status">Escrevendo o que você falou</div>
+    <div class="voz" role="status">{tx('Escrevendo o que você falou')}</div>
   {/if}
   {#if app.aviso}
     <div class={['aviso', { erro: app.aviso.erro }]} role="status" popover="manual" {@attach (el) => el.showPopover()}>
       {app.aviso.texto}
-      {#if app.aviso.desfazer}<button onclick={app.aviso.desfazer}>Desfazer</button>{/if}
+      {#if app.aviso.desfazer}<button onclick={app.aviso.desfazer}>{tx('Desfazer')}</button>{/if}
     </div>
   {/if}
 </div>

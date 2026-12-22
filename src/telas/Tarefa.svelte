@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tx } from '../lib/idioma'
   import type { Snippet } from 'svelte'
   import { openUrl } from '@tauri-apps/plugin-opener'
   import Link2 from '@lucide/svelte/icons/link-2'
@@ -22,11 +23,11 @@
 
 <li class={{ feita: t.feita }}>
   <input
-    type="checkbox" class="caixa" checked={t.feita} aria-label={t.texto || 'Feito'}
+    type="checkbox" class="caixa" checked={t.feita} aria-label={t.texto || tx('Feito')}
     onclick={(e) => { e.preventDefault(); void marcar(t) }}
   />
   <div>
-    <span class="texto">{t.texto || (t.link ? dominio(t.link) : 'Imagem')}</span>
+    <span class="texto">{t.texto || (t.link ? dominio(t.link) : tx('Imagem'))}</span>
     {#if t.link}
       <button class="origem" title={t.link} onclick={() => tentar(() => openUrl(t.link!))}>
         <Link2 size={16} />{dominio(t.link)}
@@ -34,7 +35,7 @@
     {/if}
     {#if t.sessao && jogo}
       <button class="origem" onclick={() => ir({ tipo: 'sessao', jogo: jogo!, sessao: t.sessao! })}>
-        do diário, {dataCurta(t.sessao)}
+        {tx('do diário, {dia}', { dia: dataCurta(t.sessao) })}
       </button>
     {/if}
     {#if t.anexo}<img src={anexo(t.anexo)} alt="" loading="lazy" />{/if}
@@ -42,13 +43,13 @@
   {@render children?.()}
   {#if t.feita_em}<span class="num">{dataCurta(t.feita_em)}</span>{/if}
   {#if mover && app.bib?.jogos.length}
-    <select class="campo" aria-label="Mover para um jogo" onchange={levar}>
-      <option value="">Mover para</option>
+    <select class="campo" aria-label={tx('Mover para um jogo')} onchange={levar}>
+      <option value="">{tx('Mover para')}</option>
       {#each app.bib.jogos as j (j.id)}<option value={j.id}>{j.nome}</option>{/each}
     </select>
   {/if}
   {#if !t.sessao}
-    <button class="icone" onclick={apagar} aria-label="Apagar anotação" title="Apagar"><Trash2 size={16} /></button>
+    <button class="icone" onclick={apagar} aria-label={tx('Apagar anotação')} title={tx('Apagar')}><Trash2 size={16} /></button>
   {/if}
 </li>
 

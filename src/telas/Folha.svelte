@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tx } from '../lib/idioma'
   import { onMount } from 'svelte'
   import type { EditorView } from '@codemirror/view'
   import ImagePlus from '@lucide/svelte/icons/image-plus'
@@ -69,7 +70,7 @@
       if (nome && app.voz.pronta) void falar(nome)
     })
   async function caiu() {
-    if (gravacao && !parando && (await parar())) avisar('O microfone desconectou. Guardei o que você gravou até ali')
+    if (gravacao && !parando && (await parar())) avisar(tx('O microfone desconectou. Guardei o que você gravou até ali'))
   }
   async function audio() {
     // Falar e continuar escrevendo: o cursor nunca sai do texto.
@@ -77,7 +78,7 @@
     if (gravacao) return void parar()
     if (pedindo) return
     pedindo = true
-    const vaga = reservar(ed, 'Gravando aqui')
+    const vaga = reservar(ed, tx('Gravando aqui'))
     await tentar(async () => {
       const g = await gravar(() => void caiu())
       if (saiu) return void (await g.parar())
@@ -103,11 +104,11 @@
   <div class="texto" bind:this={el}></div>
   <div class="barra">
     <button type="button" class={['botao', gravacao ? 'gravando' : 'quieto']} onclick={audio} disabled={pedindo}>
-      {#if gravacao}<Square size={16} />Parar de gravar{:else}<Mic size={16} />Gravar áudio{/if}
+      {#if gravacao}<Square size={16} />{tx('Parar de gravar')}{:else}<Mic size={16} />{tx('Gravar áudio')}{/if}
     </button>
     {#if gravacao}<Onda {gravacao} />{/if}
-    <button type="button" class="botao quieto" onclick={() => arquivos.click()} title="Entra onde está o cursor. Também dá para colar com Ctrl V ou arrastar"><ImagePlus size={16} />Foto</button>
-    <button type="button" class="botao quieto" onclick={() => inserirChecklist(ed)}><ListChecks size={16} />Checklist</button>
+    <button type="button" class="botao quieto" onclick={() => arquivos.click()} title={tx('Entra onde está o cursor. Também dá para colar com Ctrl V ou arrastar')}><ImagePlus size={16} />{tx('Foto')}</button>
+    <button type="button" class="botao quieto" onclick={() => inserirChecklist(ed)}><ListChecks size={16} />{tx('Checklist')}</button>
     <input bind:this={arquivos} type="file" multiple hidden accept="image/*,audio/*"
       onchange={(e) => { const l = [...(e.currentTarget.files ?? [])]; e.currentTarget.value = ''; void anexarArquivos(ed, l) }} />
   </div>

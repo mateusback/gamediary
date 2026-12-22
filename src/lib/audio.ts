@@ -1,3 +1,4 @@
+import { tx } from './idioma'
 const relogio = (s: number) =>
   Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00'
 
@@ -15,7 +16,7 @@ export function criarTocador(src: string) {
   barra.min = '0'
   barra.max = '1000'
   barra.value = '0'
-  barra.setAttribute('aria-label', 'Posição no áudio')
+  barra.setAttribute('aria-label', tx('Posição no áudio'))
   const tempo = document.createElement('span')
   tempo.className = 'num tempo'
   tempo.textContent = '0:00'
@@ -26,7 +27,7 @@ export function criarTocador(src: string) {
   let medindo = false
   const icone = () => {
     botao.innerHTML = a.paused ? TOCAR : PAUSAR
-    botao.setAttribute('aria-label', a.paused ? 'Tocar' : 'Pausar')
+    botao.setAttribute('aria-label', a.paused ? tx('Tocar') : tx('Pausar'))
   }
   const pintar = () => {
     if (medindo) return
@@ -56,7 +57,7 @@ export function criarTocador(src: string) {
     icone()
   }
   a.onerror = () => {
-    tempo.textContent = 'Áudio não encontrado'
+    tempo.textContent = tx('Áudio não encontrado')
     botao.disabled = barra.disabled = true
   }
   botao.onclick = () => (a.paused ? void a.play().catch(() => {}) : a.pause())
@@ -78,8 +79,8 @@ export async function gravar(aoCair: () => void) {
   } catch (e) {
     throw new Error(
       (e as DOMException).name === 'NotFoundError'
-        ? 'Não encontrei um microfone conectado'
-        : 'O microfone está bloqueado. Libere em Configurações do Windows, Privacidade, Microfone',
+        ? tx('Não encontrei um microfone conectado')
+        : tx('O microfone está bloqueado. Libere em Configurações do Windows, Privacidade, Microfone'),
     )
   }
   const faixa = fluxo.getAudioTracks()[0]

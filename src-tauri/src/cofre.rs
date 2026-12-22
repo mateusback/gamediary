@@ -10,6 +10,7 @@
 //!   Jogos/<jogo>/Diário/*.md     um arquivo por sessão
 //! ```
 
+use crate::idioma::tx;
 use chrono::{Local, NaiveDateTime};
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -663,9 +664,9 @@ impl Cofre {
         let mut d = Doc::ler(&self.ler_ou_vazio(&p)?);
         let antes = d.get("jogo");
         let linha = match (&antes, jogo) {
-            (Some(a), Some(j)) if a == j => format!("mais {meta} sessões com {j}"),
-            (_, Some(j)) => format!("comecei {j}, {meta} sessões"),
-            (Some(a), None) => format!("parei com {a}"),
+            (Some(a), Some(j)) if a == j => tx(format!("mais {meta} sessões com {j}"), format!("{meta} more sessions with {j}")),
+            (_, Some(j)) => tx(format!("comecei {j}, {meta} sessões"), format!("started {j}, {meta} sessions")),
+            (Some(a), None) => tx(format!("parei com {a}"), format!("stopped {a}")),
             (None, None) => return Ok(()),
         };
         let motivo = motivo.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -702,12 +703,12 @@ impl Cofre {
         let mut corpo = String::new();
         if !objetivo.is_empty() {
             let fim = match f.cumprido.as_deref() {
-                Some("sim") => ", e consegui",
-                Some("em parte") => ", e consegui em parte",
-                Some("não") => ", mas não deu",
+                Some("sim") => tx(", e consegui", ", and I did it"),
+                Some("em parte") => tx(", e consegui em parte", ", and partly did it"),
+                Some("não") => tx(", mas não deu", ", but it didn't happen"),
                 _ => "",
             };
-            corpo = format!("> Fui para: {objetivo}{fim}\n\n");
+            corpo = format!("> {}: {objetivo}{fim}\n\n", tx("Fui para", "I set out to"));
         }
         corpo.push_str(f.corpo.trim());
         corpo.push('\n');

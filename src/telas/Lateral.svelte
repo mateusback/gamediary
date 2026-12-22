@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { idioma, trocarIdioma, tx } from '../lib/idioma'
   import { open } from '@tauri-apps/plugin-dialog'
   import CalendarDays from '@lucide/svelte/icons/calendar-days'
   import FolderOpen from '@lucide/svelte/icons/folder-open'
@@ -13,7 +14,7 @@
   import Square from '@lucide/svelte/icons/square'
   import { api, type Jogo } from '../lib/api'
   import {
-    anexo, app, atualizar, gravarPendentes, ir, jogado, jogoDaVez, jogoDe, matiz, mudarTema, parar, recarregar, tentar,
+    anexo, app, atualizar, avisar, gravarPendentes, ir, jogado, jogoDaVez, jogoDe, matiz, mudarTema, parar, recarregar, tentar,
   } from '../lib/estado.svelte'
   import { duracao } from '../lib/formato'
 
@@ -33,14 +34,19 @@
 
   const tema = $derived(
     {
-      auto: { nome: 'Tema do Windows', vai: 'claro', Icone: Monitor },
-      claro: { nome: 'Tema claro', vai: 'escuro', Icone: Sun },
-      escuro: { nome: 'Tema escuro', vai: 'auto', Icone: Moon },
+      auto: { nome: tx('Tema do Windows'), vai: 'claro', Icone: Monitor },
+      claro: { nome: tx('Tema claro'), vai: 'escuro', Icone: Sun },
+      escuro: { nome: tx('Tema escuro'), vai: 'auto', Icone: Moon },
     }[app.tema] as { nome: string; vai: 'claro' | 'escuro' | 'auto'; Icone: typeof Sun },
   )
 
+  async function mudarIdioma() {
+    // Recarregar perderia uma transcrição a caminho.
+    if (app.voz.fila || app.voz.baixando !== null || app.atualizando) avisar(tx('Espere a transcrição ou o download terminar para mudar o idioma'))
+    else if (await gravarPendentes()) trocarIdioma()
+  }
   async function trocarPasta() {
-    const pasta = await open({ directory: true, title: 'Onde guardar o diário' })
+    const pasta = await open({ directory: true, title: tx('Onde guardar o diário') })
     if (!pasta || !(await gravarPendentes())) return
     if (await tentar(() => api.trocarPasta(pasta))) {
       app.tela = { tipo: 'continuar' }
@@ -49,29 +55,30 @@
   }
 </script>
 
-<nav aria-label="Diário">
+<nav aria-label={tx('Diário')}>
   <div class="logo">
     <svg viewBox="24 24 464 464" width="24" height="24" aria-hidden="true">
       <rect fill="#f7bf2f" x="24" y="24" width="464" height="464" rx="112" />
       <path fill="#1f1c16" d="M152 112H176V400H152a24 24 0 0 1-24-24V136a24 24 0 0 1 24-24ZM200 112H292a66 66 0 0 1 0 132H200ZM200 268H318a66 66 0 0 1 0 132H200Z" />
     </svg>
     Gamediary
+    <button class="icone idioma" onclick={mudarIdioma} aria-label={tx('Idioma: português. Mudar para inglês')} title={tx('Idioma: português. Mudar para inglês')}>{idioma.toUpperCase()}</button>
   </div>
 
   <button class="linha busca" onclick={() => (app.paleta = true)}>
-    <Search size={16} /><span>Buscar</span><kbd>Ctrl K</kbd>
+    <Search size={16} /><span>{tx('Buscar')}</span><kbd>Ctrl K</kbd>
   </button>
   <button class={['linha', { ativa: app.tela.tipo === 'continuar' }]} onclick={() => ir({ tipo: 'continuar' })}>
-    <Play size={16} /><span>Continuar</span>
+    <Play size={16} /><span>{tx('Continuar')}</span>
   </button>
   <button class={['linha', { ativa: app.tela.tipo === 'calendario' }]} onclick={() => ir({ tipo: 'calendario' })}>
-    <CalendarDays size={16} /><span>Calendário</span>
+    <CalendarDays size={16} /><span>{tx('Calendário')}</span>
   </button>
   <button class={['linha', { ativa: app.tela.tipo === 'fazer' }]} onclick={() => ir({ tipo: 'fazer' })}>
-    <ListChecks size={16} /><span>Para fazer</span>{#if abertas}<i class="num">{abertas}</i>{/if}
+    <ListChecks size={16} /><span>{tx('Para fazer')}</span>{#if abertas}<i class="num">{abertas}</i>{/if}
   </button>
-  <button class="linha" onclick={() => (app.captura = true)} title="Ctrl Alt G, mesmo com o app minimizado">
-    <NotebookPen size={16} /><span>Anotar rápido</span>
+  <button class="linha" onclick={() => (app.captura = true)} title={tx('Ctrl Alt G, mesmo com o app minimizado')}>
+    <NotebookPen size={16} /><span>{tx('Anotar rápido')}</span>
   </button>
 
   {#snippet linhaDe(j: Jogo)}
@@ -82,39 +89,39 @@
     >
       {#if j.capa}<img src={anexo(j.capa)} alt="" />{:else}<b></b>{/if}
       <span>{j.nome}</span>
-      {#if j.id === vez?.id}<i aria-hidden="true">da vez</i>{/if}
+      {#if j.id === vez?.id}<i aria-hidden="true">{tx('da vez')}</i>{/if}
     </button>
   {/snippet}
-  {#if vez}<section class="vez" aria-label="Jogo da vez">{@render linhaDe(vez)}</section>{/if}
+  {#if vez}<section class="vez" aria-label={tx('Jogo da vez')}>{@render linhaDe(vez)}</section>{/if}
 
   <div class="meio">
     {#if guardados.length}
       <button class="grupo" aria-expanded={verGuardados} onclick={() => (verGuardados = !verGuardados)}>
-        Guardados<i class="num">{guardados.length}</i>
+        {tx('Guardados')}<i class="num">{guardados.length}</i>
       </button>
       {#if verGuardados}{#each guardados as j (j.id)}{@render linhaDe(j)}{/each}{/if}
     {/if}
-    <button class="linha novo" onclick={() => (app.ficha = 'novo')}><Plus size={16} /><span>Adicionar jogo</span></button>
+    <button class="linha novo" onclick={() => (app.ficha = 'novo')}><Plus size={16} /><span>{tx('Adicionar jogo')}</span></button>
   </div>
 
   {#if correndo}
     <div class="relogio" style:--h={matiz(correndo)}>
       <div title={correndo.nome}><span>{correndo.nome}</span><b class="num">{duracao(minutos)}</b></div>
-      <button class="botao forte" onclick={parar}><Square size={16} />Parei de jogar</button>
+      <button class="botao forte" onclick={parar}><Square size={16} />{tx('Parei de jogar')}</button>
     </div>
   {/if}
 
   {#if app.versao && !app.relogio}
     <button class="linha nova" onclick={atualizar} disabled={app.atualizando}>
-      <span>{app.atualizando ? 'Baixando' : 'Versão'} {app.versao}</span>{#if !app.atualizando}<em>Atualizar</em>{/if}
+      <span>{app.atualizando ? tx('Baixando') : tx('Versão')} {app.versao}</span>{#if !app.atualizando}<em>{tx('Atualizar')}</em>{/if}
     </button>
   {/if}
   <div class="pe">
     <button class="icone" onclick={() => mudarTema(tema.vai)} aria-label={tema.nome} title={tema.nome}><tema.Icone size={16} /></button>
     <button class="linha" onclick={trocarPasta} title={app.bib?.pasta}>
-      <span>{app.bib?.pasta.split(/[\\/]/).pop()}</span><em>Trocar</em>
+      <span>{app.bib?.pasta.split(/[\\/]/).pop()}</span><em>{tx('Trocar')}</em>
     </button>
-    <button class="icone" onclick={() => tentar(api.abrirPasta)} aria-label="Abrir a pasta das notas" title="Abrir a pasta das notas">
+    <button class="icone" onclick={() => tentar(api.abrirPasta)} aria-label={tx('Abrir a pasta das notas')} title={tx('Abrir a pasta das notas')}>
       <FolderOpen size={16} />
     </button>
   </div>
@@ -156,6 +163,7 @@
   .relogio .botao { flex: 1; justify-content: center; }
   .pe { display: flex; align-items: center; gap: 4px; padding-top: 8px; }
   .pe .linha { flex: 1; min-width: 0; width: auto; }
+  .idioma { margin-left: auto; font-size: 12px; font-weight: 500; }
   .pe em { font-style: normal; font-size: 13px; color: var(--apagado); }
   @media (max-height: 719px) {
     .logo { padding-bottom: 8px; }

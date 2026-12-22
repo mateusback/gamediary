@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tx } from '../lib/idioma'
   import { api } from '../lib/api'
   import { anexo, app, descartarSessao, ir, jogado, jogoDe, parar, tentar } from '../lib/estado.svelte'
   import NovaTarefa from './NovaTarefa.svelte'
@@ -19,29 +20,29 @@
   <div class="centro">
     {#if j?.fundo}<img class="arte" src={anexo(j.fundo)} alt="" />{/if}
     <p class="nome">{j?.nome ?? r.jogo}</p>
-    <h1>{r.objetivo || 'Só jogue'}</h1>
+    <h1>{r.objetivo || tx('Só jogue')}</h1>
     {#if r.desde}
       <p class="tempo num" role="timer">{hora}</p>
       {#if r.alvo}<div class="barra" style:--p={parte}><i></i></div>{/if}
       <p class="meta">
-        {parte >= 1 ? 'Deu o tempo. Ache um bom ponto de parada' : r.steam || r.viu ? 'Quando você fechar o jogo, eu volto' : 'Pode minimizar, o tempo continua contando'}
+        {parte >= 1 ? tx('Deu o tempo. Ache um bom ponto de parada') : r.steam || r.viu ? tx('Quando você fechar o jogo, eu volto') : tx('Pode minimizar, o tempo continua contando')}
       </p>
     {:else}
-      <p class="meta">Esperando a Steam abrir o jogo. O tempo só conta com ele aberto</p>
+      <p class="meta">{tx('Esperando a Steam abrir o jogo. O tempo só conta com ele aberto')}</p>
       {#if demorou && r.steam}
-        <button class="botao" onclick={() => tentar(() => api.jogarSteam(r.steam!))}>Abrir de novo</button>
+        <button class="botao" onclick={() => tentar(() => api.jogarSteam(r.steam!))}>{tx('Abrir de novo')}</button>
       {/if}
     {/if}
 
     <div class="lembrou">
-      <NovaTarefa jogo={r.jogo} dica="Lembrou de algo ou de um vídeo? Deixe aqui e volte para o jogo" />
+      <NovaTarefa jogo={r.jogo} dica={tx('Lembrou de algo ou de um vídeo? Deixe aqui e volte para o jogo')} />
       <ul>{#each abertas as t (t.arquivo + t.linha + t.bruto)}<Tarefa {t} />{/each}</ul>
     </div>
 
     <div class="acoes">
-      <button class="botao forte" onclick={parar}>Parei de jogar</button>
-      <button class="botao quieto" onclick={() => ir({ tipo: 'jogo', jogo: r.jogo })}>Ver minhas anotações</button>
-      <button class="botao quieto" onclick={descartarSessao}>Cancelar sessão</button>
+      <button class="botao forte" onclick={parar}>{tx('Parei de jogar')}</button>
+      <button class="botao quieto" onclick={() => ir({ tipo: 'jogo', jogo: r.jogo })}>{tx('Ver minhas anotações')}</button>
+      <button class="botao quieto" onclick={descartarSessao}>{tx('Cancelar sessão')}</button>
     </div>
   </div>
 </div>
