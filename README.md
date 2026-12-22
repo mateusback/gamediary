@@ -47,16 +47,20 @@ Um overlay local pode carregar esse arquivo como script. `quando` é renovado a 
 - `src-tauri/src/voz.rs` e `src-tauri/whisper/`: fala para texto
 - `src-tauri/src/steam.rs`: capas da Steam e cor de destaque
 - `src/lib/editor.ts`: editor de Markdown ao vivo
+- `src/lib/blocos.ts`: a nota como folha, em que foto, áudio e texto trocam de lugar
 - `src/telas/`: as telas
 
 ## Testar
 
     cd src-tauri && cargo test
     npm run check
+    node testes/blocos.mjs
     node testes/app.mjs <target>/debug/gamediary.exe
+    node testes/folha.mjs <target>/debug/gamediary.exe
+    node testes/calendario.mjs <target>/debug/gamediary.exe
     node testes/voz.mjs <target>/debug/gamediary.exe
 
-O último usa o app de verdade num diário temporário e com uma Steam de mentira. Antes, gere com `npx tauri build --debug --no-bundle`.
+Os que recebem o executável usam o app de verdade num diário temporário e com uma Steam de mentira. Antes, gere com `npx tauri build --debug --no-bundle`.
 A compilação fica fora do OneDrive, no caminho definido em `.cargo/config.toml` (o `<target>` acima).
 
 ## Publicar uma versão

@@ -124,18 +124,19 @@ try {
   await p.reload()
   await p.getByRole('timer').getByText(/^0:42:/).waitFor()
   abrirNaSteam(0)
-  await p.getByText('O que aconteceu').waitFor({ timeout: 15000 })
+  await p.getByRole('heading', { name: 'O que aconteceu' }).waitFor({ timeout: 15000 })
   await naLive('')
   passo('fechar o jogo na Steam abre o fim da sessão')
 
   await p.getByText('Em parte').click()
   await p.getByLabel('O que aconteceu').fill('Achei o elevador, mas morri na volta.')
-  await botao('Contar em áudio').click()
+  await botao('Gravar áudio').click()
   await p.waitForTimeout(1300)
   await botao('Parar de gravar').click()
   await p.locator('.tocador').waitFor()
   await p.reload()
-  assert.equal(await p.getByLabel('O que aconteceu').inputValue(), 'Achei o elevador, mas morri na volta.')
+  assert.match(await p.getByLabel('O que aconteceu').innerText(), /^Achei o elevador, mas morri na volta\./)
+  await p.locator('.tocador').waitFor()
   await botao('Comprar o mapa').click()
   await foto('05-fim')
   await botao('Guardar sessão').click()
@@ -146,7 +147,7 @@ try {
   const primeira = readdirSync(join(cofre, 'Jogos', 'Hollow Knight', 'Diário'))[0]
   assert.match(
     ler('Jogos', 'Hollow Knight', 'Diário', primeira),
-    /minutos: 42\n---\n\n> Fui para: Chegar na Cidade das Lágrimas, e consegui em parte\n\nAchei o elevador, mas morri na volta\.\n\n!\[\[Audio .*\.webm\]\]\n$/,
+    /minutos: 42\n---\n\n> Fui para: Chegar na Cidade das Lágrimas, e consegui em parte\n\nAchei o elevador, mas morri na volta\.\n!\[\[Audio .*\.webm\]\]\n$/,
   )
   passo('fim da sessão vira página, com rascunho a salvo e links só depois')
 
@@ -171,7 +172,7 @@ try {
   await botao('Escrever', { exact: true }).click()
   await p.getByLabel('Título').fill('Cidade das Lágrimas')
   await p.getByLabel('Minutos').fill('95')
-  await botao('boa', { exact: true }).click()
+  await botao('Boa', { exact: true }).click()
   assert.match(ler('Jogos', 'Hollow Knight', 'Jogo.md'), /Build de \*\*mago\*\*: Alma Xamã/)
   passo('anotação gravada ao trocar de tela')
 
@@ -200,14 +201,13 @@ try {
     })),
     'base64',
   )
-  await p.locator('.barra input[type=file]').setInputFiles({ name: 'chuva.png', mimeType: 'image/png', buffer: png })
+  await p.locator('.folha input[type=file]').setInputFiles({ name: 'chuva.png', mimeType: 'image/png', buffer: png })
   await ate(() => document.querySelector('.cm-anexo img')?.naturalWidth === 960)
   passo('foto na nota')
 
-  await p.locator('nav .sessao').getByText('Cidade das Lágrimas').waitFor()
   await botao('Gravar áudio').click()
   await p.getByText('Gravando 0:02').waitFor()
-  await botao('Parar').click()
+  await botao('Parar de gravar').click()
   await ate(() => /^0:0[1-4]$/.test(document.querySelector('.tocador .tempo')?.textContent ?? ''))
   await botao('Tocar').click()
   await botao('Pausar').waitFor()
@@ -303,7 +303,7 @@ try {
   await p.getByLabel('O que aconteceu').fill('Joguei no sofá')
   await foto('15-ja-joguei')
   await botao('Guardar sessão').click()
-  await ate(() => !document.querySelector('#texto'))
+  await p.getByRole('heading', { name: 'O que aconteceu' }).waitFor({ state: 'detached' })
   const noConsole = ler('Jogos', 'Hades', 'Diário', readdirSync(join(cofre, 'Jogos', 'Hades', 'Diário'))[0])
   assert.match(noConsole, /data: 2026-01-15T22:10\nminutos: 90\n[\s\S]*Joguei no sofá/)
   await p.getByText('0 de 5 sessões').waitFor()
@@ -346,7 +346,8 @@ try {
   await foto('20-claro-jogo')
   await p.locator('nav').getByRole('button', { name: 'Continuar' }).click()
   await foto('21-claro-inicio')
-  await p.locator('nav').getByRole('button', { name: 'Cidade das Lágrimas' }).click()
+  await p.locator('nav').getByRole('button', { name: 'Calendário' }).click()
+  await p.locator('.lista').getByRole('button', { name: /^Cidade das Lágrimas/ }).click()
   await foto('22-claro-pagina')
   await p.reload()
   await botao('Tema claro').click()

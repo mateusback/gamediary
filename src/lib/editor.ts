@@ -2,112 +2,154 @@ import { autocompletion, type CompletionContext } from '@codemirror/autocomplete
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
 import { HighlightStyle, syntaxHighlighting, syntaxTree } from '@codemirror/language'
-import { EditorState, type Range } from '@codemirror/state'
+import { EditorState, Facet, Prec, type Range } from '@codemirror/state'
 import {
   Decoration, type DecorationSet, drawSelection, EditorView, keymap, placeholder, ViewPlugin,
   type ViewUpdate, WidgetType,
 } from '@codemirror/view'
 import { tags as t } from '@lezer/highlight'
+import { untrack } from 'svelte'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { api } from './api'
 import { criarTocador } from './audio'
+import { ANEXO, blocoEm, colarBlocos, escreverPerto, folha, mover, ocupar, pegar, reservar, selecionar, soltar, tirarLinha } from './blocos'
 import { abrirJogoPorNome, anexo, app, avisar, tentar } from './estado.svelte'
 import { dataCurta, diaISO } from './formato'
-import { rotuloVoz, transcrever } from './voz'
+import { falando, rotuloVoz, transcrever } from './voz'
 
 const AUDIO = /\.(webm|mp3|m4a|ogg|wav|flac|opus)$/i
 const FEITA = /\s*✅\s*(\d{4}-\d{2}-\d{2})?\s*$/
 
+interface Opcoes {
+  rotulo?: string
+  /** Num formulário: o Tab sai do editor e o Ctrl Enter guarda. */
+  guardar?: () => void
+  falar: (nome: string) => Promise<unknown>
+  /** Altura do que fica fixo embaixo, para a linha digitada não se esconder ali. */
+  rodape?: number
+}
+const opcoes = Facet.define<Opcoes, Opcoes>({ combine: (l) => l[0] })
+
+const SOBE = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 13V3M4 7l4-4 4 4"/></svg>'
+const DESCE = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3v10M4 9l4 4 4-4"/></svg>'
+
 class Anexo extends WidgetType {
-  parar?: () => void
-  constructor(readonly nome: string) {
+  readonly nome: string
+  constructor(readonly ref: string) {
     super()
+    this.nome = ref.split('|')[0].trim()
   }
   eq(o: Anexo) {
-    return o.nome === this.nome
+    return o.ref === this.ref
   }
   toDOM(view: EditorView) {
     const caixa = document.createElement('span')
     caixa.className = 'cm-anexo'
-    if (AUDIO.test(this.nome)) {
+    const eAudio = AUDIO.test(this.nome)
+    const oque = eAudio ? 'áudio' : 'foto'
+    const onde = () => view.posAtDOM(caixa)
+    const botoes = document.createElement('span')
+    botoes.className = 'cm-botoes'
+    // Mover e tirar têm teclas próprias; o Tab para só no que não tem.
+    const botao = (texto: string, titulo: string, f: (b: HTMLButtonElement) => void) => {
+      const x = document.createElement('button')
+      x.type = 'button'
+      x.className = 'cm-tirar'
+      if (!eAudio || texto !== rotuloVoz()) x.tabIndex = -1
+      if (texto.startsWith('<')) x.innerHTML = texto
+      else x.textContent = texto
+      x.title = titulo
+      if (texto.startsWith('<')) x.setAttribute('aria-label', titulo)
+      x.onclick = () => f(x)
+      botoes.append(x)
+      return x
+    }
+    if (eAudio) {
       const { el, parar } = criarTocador(anexo(this.nome))
       ;(caixa as HTMLElement & { parar?: () => void }).parar = parar
       caixa.append(el)
-    } else {
-      const img = document.createElement('img')
-      img.alt = this.nome
-      img.onload = () => view.requestMeasure()
-      img.onerror = () => {
-        caixa.textContent = `Imagem não encontrada: ${this.nome}`
-        caixa.classList.add('cm-sumiu')
-        view.requestMeasure()
-      }
-      img.src = anexo(this.nome)
-      caixa.append(img)
-    }
-    const x = document.createElement('button')
-    x.type = 'button'
-    x.className = 'cm-tirar'
-    x.textContent = 'Tirar'
-    x.title = 'Tira da nota. O arquivo continua na pasta Anexos'
-    const botoes = document.createElement('span')
-    botoes.className = 'cm-botoes'
-    x.onclick = () => {
-      const de = view.posAtDOM(caixa)
-      const linha = view.state.doc.lineAt(de)
-      const m = linha.text.slice(de - linha.from).match(/^!\[\[[^\]]+\]\]/)
-      if (m) view.dispatch({ changes: { from: de, to: de + m[0].length } })
-      view.focus()
-    }
-    if (AUDIO.test(this.nome)) {
-      const v = document.createElement('button')
-      v.type = 'button'
-      v.className = 'cm-tirar'
-      v.textContent = rotuloVoz()
-      v.onclick = () => {
+      const v = botao(rotuloVoz(), 'Escreve o que foi dito logo abaixo do áudio', () => {
         v.disabled = true
-        void escreverFala(view, this.nome).finally(() => {
+        void view.state.facet(opcoes).falar(this.nome).finally(() => {
           v.disabled = false
           v.textContent = rotuloVoz()
         })
+      })
+    } else {
+      const img = document.createElement('img')
+      img.alt = `Foto ${this.nome}`
+      img.draggable = false
+      const largura = Number(this.ref.split('|')[1]?.match(/^\s*(\d+)/)?.[1])
+      if (largura) img.style.width = `${largura}px`
+      img.onload = () => view.requestMeasure()
+      img.onerror = () => {
+        const aviso = document.createElement('span')
+        aviso.textContent = `Imagem não encontrada: ${this.nome}`
+        img.replaceWith(aviso)
+        caixa.classList.add('cm-sumiu')
+        view.requestMeasure()
       }
-      botoes.append(v)
+      // Um clique seleciona a foto; segurar e puxar muda de lugar.
+      img.onpointerdown = (e) => pegar(view, e, onde())
+      img.onmousedown = (e) => e.preventDefault()
+      img.src = anexo(this.nome)
+      caixa.append(img)
     }
-    botoes.append(x)
+    const andar = (n: number) => () => {
+      const i = blocoEm(view.state.doc, onde())
+      if (mover(view, i, i + n)) view.focus()
+    }
+    botao(SOBE, `Subir ${oque}`, andar(-1))
+    botao(DESCE, `Descer ${oque}`, andar(1))
+    botao('Tirar', `Tira ${eAudio ? 'o áudio' : 'a foto'} da nota. O arquivo continua na pasta Anexos`, () => {
+      const de = onde()
+      const linha = view.state.doc.lineAt(de)
+      if (ANEXO.test(linha.text)) return tirarLinha(view, de)
+      const m = linha.text.slice(de - linha.from).match(/^!\[\[[^\]]+\]\]/)
+      if (m) view.dispatch({ changes: { from: de, to: de + m[0].length } })
+      view.focus()
+    })
     caixa.append(botoes)
+    for (const acima of [true, false]) {
+      const vao = document.createElement('span')
+      vao.className = `cm-vao ${acima ? 'acima' : 'abaixo'}`
+      vao.title = acima ? 'Escrever acima' : 'Escrever abaixo'
+      vao.onclick = () => escreverPerto(view, onde(), acima)
+      caixa.append(vao)
+    }
     return caixa
   }
   destroy(dom: HTMLElement) {
     ;(dom as HTMLElement & { parar?: () => void }).parar?.()
   }
-  ignoreEvent() {
-    return true
+  ignoreEvent(e: Event) {
+    // Soltar um arquivo em cima da foto ainda é assunto do editor.
+    return !/^(drag|drop)/.test(e.type)
   }
 }
 
-/** Transcreve um áudio da nota e põe o texto logo abaixo dele. */
-export async function escreverFala(view: EditorView, nome: string) {
-  await tentar(async () => {
-    const de = app.tela
-    const jogo = 'jogo' in de ? de.jogo : ''
+/** Põe o texto falado logo abaixo do áudio, onde quer que ele esteja agora. */
+export function porFala(view: EditorView, nome: string, texto: string) {
+  const { doc } = view.state
+  for (let n = 1; n <= doc.lines; n++) {
+    const l = doc.line(n)
+    const i = l.text.indexOf(`![[${nome}`)
+    if (i < 0) continue
+    const fim = l.from + l.text.indexOf(']]', i) + 2
+    return view.dispatch({ changes: { from: fim, insert: fim === l.to && n < doc.lines ? `\n${texto}` : `\n${texto}\n` } })
+  }
+  avisar('Esse áudio saiu da nota, então o texto dele não entrou')
+}
+
+/** Para as notas do jogo, que não têm página própria onde o texto possa chegar depois. */
+export const falaNaNota = (view: () => EditorView, jogo: string) => (nome: string) =>
+  tentar(async () => {
+    if (falando.has(nome)) return
     const texto = await transcrever(nome, jogo)
     if (!texto) return avisar('Não ouvi nenhuma fala nesse áudio')
-    if (!view.dom.isConnected) {
-      const t = app.tela
-      // Reaberta em outro editor, gravar por baixo dele seria desfeito.
-      if (de.tipo !== 'sessao' || (t.tipo === 'sessao' && t.jogo === de.jogo && t.sessao === de.sessao))
-        return avisar('O texto ficou pronto depois que a página fechou. Peça de novo no áudio')
-      await api.juntarFala(de.jogo, de.sessao, nome, texto)
-      return avisar('O que você falou já está na nota')
-    }
-    // A nota pode ter mudado enquanto isso: procura o áudio de novo.
-    const doc = view.state.doc.toString()
-    const marca = `![[${nome}]]`
-    const i = doc.indexOf(marca)
-    if (i < 0) return
-    view.dispatch({ changes: { from: i + marca.length, insert: `\n${texto}\n` } })
+    if (view().dom.isConnected) porFala(view(), nome, texto)
+    else avisar('O texto ficou pronto depois que a página fechou. Peça de novo no áudio')
   })
-}
 
 class Caixa extends WidgetType {
   constructor(readonly feita: boolean) {
@@ -193,10 +235,12 @@ function decorar(view: EditorView): { deco: DecorationSet; atomos: DecorationSet
         const b = a + m[0].length
         if (emCodigo(a)) continue
         if (m[1]) {
-          const w = Decoration.replace({ widget: new Anexo(m[2].split('|')[0].trim()) }).range(a, b)
+          const w = Decoration.replace({ widget: new Anexo(m[2]) }).range(a, b)
           d.push(w)
           atomos.push(w)
           tomados.push([a, b])
+          const { from: x, to: y } = state.selection.main
+          if (x <= a && y >= b) d.push(Decoration.line({ class: 'cm-marcada' }).range(l.from))
         } else if (m[2]) {
           tomados.push([a, b])
           if (!ativa(a)) d.push(some.range(a, a + 2), some.range(b - 2, b))
@@ -326,29 +370,39 @@ function envolver(marca: string) {
   }
 }
 
-/** Põe um anexo numa linha só dele e deixa o cursor na linha de baixo. */
-export function inserirAnexo(v: EditorView, nome: string, pos = v.state.selection.main.head) {
-  const l = v.state.doc.lineAt(Math.min(pos, v.state.doc.length))
-  const insert = `${l.text.trim() ? '\n' : ''}![[${nome}]]\n`
-  const de = l.text.trim() ? l.to : l.from
-  v.dispatch({
-    changes: { from: de, to: l.to, insert },
-    selection: { anchor: de + insert.length },
-    scrollIntoView: true,
-  })
+const salvando = new WeakMap<EditorView, Set<Promise<void>>>()
+/** Resolve quando não há foto a caminho; falha se alguma não pôde ser salva. */
+export async function prontos(v: EditorView) {
+  await Promise.all(salvando.get(v) ?? [])
 }
 
-export async function anexarArquivos(v: EditorView, arquivos: Iterable<File>, pos?: number) {
-  for (const f of arquivos)
-    await tentar(async () => {
-      const nome = await api.salvarAnexo(f, f.name)
-      if (v.dom.isConnected) inserirAnexo(v, nome, pos)
-    })
+/** Guarda os arquivos e os põe, em ordem, onde o cursor estava quando a pessoa pediu. */
+export function anexarArquivos(v: EditorView, arquivos: Iterable<File>, pos?: number) {
+  const fs = [...arquivos]
+  if (!fs.length) return
+  const lugar = reservar(v, fs.length > 1 ? 'Guardando as fotos' : 'Guardando a foto', pos)
+  if (pos !== undefined) v.dispatch({ selection: { anchor: pos } })
+  v.focus()
+  const todos = salvando.get(v) ?? new Set()
+  salvando.set(v, todos)
+  const p = (async () => {
+    try {
+      for (const f of fs) ocupar(v, lugar, await api.salvarAnexo(f, f.name), true)
+    } finally {
+      soltar(v, lugar)
+    }
+  })()
+  todos.add(p)
+  void tentar(() => p).then(() => todos.delete(p))
 }
 
 export function inserirChecklist(v: EditorView) {
   const l = v.state.doc.lineAt(v.state.selection.main.head)
   if (/^\s*[-*+] \[.\]/.test(l.text)) return v.focus()
+  if (ANEXO.test(l.text)) {
+    v.dispatch({ changes: { from: l.to, insert: '\n- [ ] ' }, selection: { anchor: l.to + 7 } })
+    return v.focus()
+  }
   const recuo = l.text.match(/^\s*(?:[-*+] )?/)![0].length
   v.dispatch({
     changes: { from: l.from, to: l.from + recuo, insert: '- [ ] ' },
@@ -357,16 +411,24 @@ export function inserirChecklist(v: EditorView) {
   v.focus()
 }
 
-export function criarEditor(alvo: HTMLElement, texto: string, dica: string, mudou: (t: string) => void) {
-  return new EditorView({
+export function criarEditor(alvo: HTMLElement, texto: string, dica: string, mudou: (t: string) => void, op: Opcoes) {
+  const { guardar } = op
+  // Fora do rastreio do Svelte: as fotos leem o diário, e recarregá-lo não pode recriar o editor por cima do que foi escrito.
+  return untrack(() => new EditorView({
     parent: alvo,
     state: EditorState.create({
       doc: texto,
+      // Foto ou áudio pedidos antes de clicar no texto entram no fim.
+      selection: { anchor: texto.length },
       extensions: [
         history(),
+        opcoes.of(op),
+        EditorView.scrollMargins.of(() => ({ bottom: op.rodape ?? 0 })),
+        folha,
+        guardar ? Prec.highest(keymap.of([{ key: 'Mod-Enter', run: () => (guardar(), true) }])) : [],
         drawSelection(),
         EditorView.lineWrapping,
-        EditorView.contentAttributes.of({ spellcheck: 'true', lang: 'pt-BR', 'aria-label': dica }),
+        EditorView.contentAttributes.of({ spellcheck: 'true', lang: 'pt-BR', 'aria-label': op.rotulo ?? dica }),
         placeholder(dica),
         markdown({ base: markdownLanguage }),
         syntaxHighlighting(cores),
@@ -376,7 +438,7 @@ export function criarEditor(alvo: HTMLElement, texto: string, dica: string, mudo
           { key: 'Mod-b', run: envolver('**') },
           { key: 'Mod-i', run: envolver('*') },
           { key: 'Mod-Enter', run: (v) => alternar(v, v.state.selection.main.head) },
-          indentWithTab,
+          ...(guardar ? [] : [indentWithTab]),
           ...defaultKeymap,
           ...historyKeymap,
         ]),
@@ -384,9 +446,12 @@ export function criarEditor(alvo: HTMLElement, texto: string, dica: string, mudo
         EditorView.domEventHandlers({
           paste(e, v) {
             const fs = [...(e.clipboardData?.files ?? [])]
-            if (!fs.length) return false
+            // Do Word e do Excel vêm o texto e um retrato dele: vale o texto.
+            const texto = e.clipboardData?.getData('text/plain')
+            if (texto && colarBlocos(v, texto)) return e.preventDefault(), true
+            if (!fs.length || texto) return false
             e.preventDefault()
-            void anexarArquivos(v, fs)
+            anexarArquivos(v, fs)
             return true
           },
           drop(e, v) {
@@ -394,7 +459,7 @@ export function criarEditor(alvo: HTMLElement, texto: string, dica: string, mudo
             if (!fs.length) return false
             e.preventDefault()
             const pos = v.posAtCoords({ x: e.clientX, y: e.clientY }) ?? v.state.doc.length
-            void anexarArquivos(v, fs, pos)
+            anexarArquivos(v, fs, pos)
             return true
           },
           mousedown(e) {
@@ -402,11 +467,11 @@ export function criarEditor(alvo: HTMLElement, texto: string, dica: string, mudo
             if (!el || e.button !== 0) return false
             e.preventDefault()
             if (el.dataset.url) void tentar(() => openUrl(el.dataset.url!))
-            else if (el.dataset.jogo) void abrirJogoPorNome(el.dataset.jogo)
+            else if (el.dataset.jogo && !guardar) void abrirJogoPorNome(el.dataset.jogo)
             return true
           },
         }),
       ],
     }),
-  })
+  }))
 }

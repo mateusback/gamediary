@@ -4,7 +4,7 @@
   import {
     anexo, aoSair, app, avisar, dados, escrever, foco, ir, jaJoguei, jogar, jogoDaVez, mudarAlvo, mudarVigia, recarregar, tentar,
   } from '../lib/estado.svelte'
-  import { dataCurta, diaISO, duracao, faz, plural } from '../lib/formato'
+  import { dataCurta, deixou, diaISO, duracao, faz, joguei, plural } from '../lib/formato'
   import Blocos from './Blocos.svelte'
   import Escolha from './Escolha.svelte'
   import NovaTarefa from './NovaTarefa.svelte'
@@ -17,7 +17,13 @@
   const abertas = $derived(j?.tarefas.filter((t) => !t.feita && !t.link) ?? [])
   const links = $derived(j?.tarefas.filter((t) => !t.feita && t.link) ?? [])
   const hoje = $derived(diaISO(new Date(app.agora)))
-  const jogouHoje = $derived(!!ultima?.data.startsWith(hoje))
+  const jogouHoje = $derived.by(() => {
+    if (!ultima) return false
+    const ontem = new Date(app.agora)
+    ontem.setDate(ontem.getDate() - 1)
+    // Começou ontem e foi guardada hoje (o nome do arquivo é a hora de guardar): acabou de jogar.
+    return ultima.data.startsWith(hoje) || (ultima.id.startsWith(hoje) && ultima.data.startsWith(diaISO(ontem)))
+  })
   let verLinks = $state(false)
 
   // Enquanto ninguém digita, o campo acompanha o arquivo.
@@ -70,10 +76,10 @@
     return l.map((s) => ({ ...s, alto: s.min / maior }))
   })
   const mes = $derived.by(() => {
-    const l = jogos.flatMap((x) => x.sessoes).filter((s) => s.data.startsWith(hoje.slice(0, 7)))
+    const l = jogos.flatMap((x) => x.sessoes).filter((s) => joguei(s) && s.data.startsWith(hoje.slice(0, 7)))
     const min = l.reduce((a, s) => a + s.minutos, 0)
     const nome = new Date(app.agora).toLocaleDateString('pt-BR', { month: 'long' })
-    return l.length ? `${plural(l.length, 'sessão', 'sessões')}${min ? ` e ${duracao(min)}` : ''} em ${nome}` : `Nenhuma sessão em ${nome} ainda`
+    return l.length ? `${plural(l.length, 'sessão', 'sessões')} e ${duracao(min)} em ${nome}` : `Nenhuma sessão em ${nome} ainda`
   })
 </script>
 
@@ -105,7 +111,7 @@
         />
         {#if ultima}
           <button class="parou" onclick={() => ir({ tipo: 'sessao', jogo: j.id, sessao: ultima.id })}>
-            Da última vez, {faz(ultima.data)}: {ultima.resumo || ultima.titulo || 'você não escreveu nada'}
+            Da última vez, {faz(ultima.data)}: {ultima.resumo || ultima.titulo || (deixou(ultima) ? `você deixou ${deixou(ultima)}` : 'você não escreveu nada')}
           </button>
         {/if}
         <div class="acoes">

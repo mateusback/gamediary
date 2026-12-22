@@ -1,7 +1,7 @@
 <script lang="ts">
   import { api } from '../lib/api'
   import { app, dados, foco, ir, jogar, jogoDaVez, jogoDe, matiz, tentar } from '../lib/estado.svelte'
-  import { faz } from '../lib/formato'
+  import { deixou, faz } from '../lib/formato'
   import Blocos from './Blocos.svelte'
 
   let { destino }: { destino: string } = $props()
@@ -50,7 +50,7 @@
       {#if j.proximo || j.sessoes[0]}
         <p class="onde">
           {#if j.proximo}Seu próximo passo é <strong>{j.proximo}</strong>
-          {:else}{faz(j.sessoes[0].data)}: {j.sessoes[0].resumo || 'você jogou e não escreveu nada'}{/if}
+          {:else}{faz(j.sessoes[0].data)}: {j.sessoes[0].resumo || j.sessoes[0].titulo || (deixou(j.sessoes[0]) ? `você deixou ${deixou(j.sessoes[0])}` : 'você jogou e não escreveu nada')}{/if}
         </p>
       {/if}
       <fieldset>

@@ -184,6 +184,7 @@ pub struct Fim {
     pub objetivo: String,
     /// "sim", "em parte" ou "não".
     pub cumprido: Option<String>,
+    pub como_foi: Option<String>,
     pub corpo: String,
     pub proximo: String,
 }
@@ -708,6 +709,7 @@ impl Cofre {
         corpo.push('\n');
         let mut s = self.abrir_sessao(jogo, &id)?;
         s.corpo = corpo;
+        s.como_foi = f.como_foi.clone();
         if let Some(d) = &f.data {
             s.data = d.clone();
         }
@@ -1078,6 +1080,7 @@ mod testes {
             minutos: 40,
             objetivo: "Vencer a Meg".into(),
             cumprido: Some("sim".into()),
+            como_foi: Some("tensa".into()),
             corpo: "Foi por pouco".into(),
             proximo: "Falar com Aquiles".into(),
         };
@@ -1088,6 +1091,7 @@ mod testes {
         assert_eq!(g.sessoes[0].data, "2026-01-02T21:30");
         assert_eq!(g.notas, "minhas notas");
         let s = c.abrir_sessao(&j, &id).unwrap();
+        assert_eq!(s.como_foi.as_deref(), Some("tensa"));
         assert_eq!((s.minutos, s.corpo.as_str()), (40, "> Fui para: Vencer a Meg, e consegui\n\nFoi por pouco\n"));
         // Editar a ficha não pode apagar o próximo passo.
         c.editar_jogo(&j, &DadosJogo { nome: "Hades".into(), ..Default::default() }).unwrap();

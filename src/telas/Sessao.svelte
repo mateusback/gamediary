@@ -1,17 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import type { EditorView } from '@codemirror/view'
   import { ask } from '@tauri-apps/plugin-dialog'
-  import ImagePlus from '@lucide/svelte/icons/image-plus'
-  import ListChecks from '@lucide/svelte/icons/list-checks'
-  import Mic from '@lucide/svelte/icons/mic'
-  import Square from '@lucide/svelte/icons/square'
   import Trash2 from '@lucide/svelte/icons/trash-2'
   import { api, type SessaoAberta } from '../lib/api'
-  import { gravar } from '../lib/audio'
-  import { anexarArquivos, criarEditor, escreverFala, inserirAnexo, inserirChecklist } from '../lib/editor'
   import { aoSair, app, avisar, ir, jogoDe, tentar } from '../lib/estado.svelte'
-  import { COMO_FOI } from '../lib/formato'
+  import { falaDepois, falando, paginaAberta } from '../lib/voz'
+  import Folha from './Folha.svelte'
+  import Humor from './Humor.svelte'
 
   let { jogo, id }: { jogo: string; id: string } = $props()
   const j = $derived(jogoDe(jogo))
@@ -20,13 +15,7 @@
   let falhou = $state(false)
   let sujo = false
   let espera = 0
-  let ed: EditorView | undefined
-  let arquivos = $state<HTMLInputElement>()
-
-  let gravacao = $state.raw<Awaited<ReturnType<typeof gravar>> | null>(null)
-  let pedindo = $state(false)
-  let comecou = $state(0)
-  const segundos = $derived(Math.max(0, Math.floor((app.agora - comecou) / 1000)))
+  let folha = $state<ReturnType<typeof Folha>>()
 
   async function salvar() {
     clearTimeout(espera)
@@ -35,7 +24,7 @@
     try {
       await api.salvarSessao(jogo, id, $state.snapshot(s))
       const naLista = j?.sessoes.find((x) => x.id === id)
-      if (naLista && s) naLista.titulo = s.titulo
+      if (naLista && s) Object.assign(naLista, { titulo: s.titulo, data: s.data, minutos: s.minutos, como_foi: s.como_foi })
     } catch (e) {
       sujo = true
       throw e
@@ -47,32 +36,16 @@
     espera = window.setTimeout(() => void tentar(salvar), 600)
   }
 
-  async function terminarAudio() {
-    const g = gravacao
-    if (!g || !ed) return
-    gravacao = null
-    const nome = await api.salvarAnexo(await g.parar(), 'audio.webm')
-    inserirAnexo(ed, nome)
-    return nome
-  }
-  async function audio() {
-    if (gravacao)
-      return void tentar(async () => {
-        const nome = await terminarAudio()
-        if (nome && ed && app.voz.pronta) void escreverFala(ed, nome)
-      })
-    pedindo = true
-    await tentar(async () => {
-      const g = await gravar()
-      comecou = app.agora = Date.now()
-      gravacao = g
-    })
-    pedindo = false
-  }
+  const falar = async (nome: string) => falando.has(nome) || falaDepois(jogo, id, nome)
 
   onMount(() => {
     const sair = aoSair(async () => {
-      await terminarAudio()
+      const nome = await folha?.terminar()
+      await salvar()
+      if (nome && app.voz.pronta) void falar(nome)
+    })
+    const fechar = paginaAberta(jogo, id, async (nome, texto) => {
+      folha!.por(nome, texto)
       await salvar()
     })
     void tentar(async () => {
@@ -81,21 +54,8 @@
     return () => {
       sair()
       clearTimeout(espera)
-      void gravacao?.parar()
+      fechar()
     }
-  })
-
-  function editor(el: HTMLElement) {
-    ed = criarEditor(el, corpo, 'O que aconteceu hoje', (t) => {
-      s!.corpo = t
-      mudou()
-    })
-    if (!corpo) ed.focus()
-    return () => ed?.destroy()
-  }
-  let corpo = ''
-  $effect.pre(() => {
-    if (s && !ed) corpo = s.corpo
   })
 
   async function apagar() {
@@ -121,7 +81,7 @@
     </header>
 
     <input class="titulo" bind:value={s.titulo} oninput={mudou} placeholder="Dê um nome para esse dia" aria-label="Título"
-      onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); ed?.focus() } }} />
+      onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); folha?.focar() } }} />
 
     <div class="dados">
       <label>Quando
@@ -130,36 +90,18 @@
       <label>Minutos
         <input class="campo minutos" type="number" min="0" max="6000" value={s.minutos || ''}
           oninput={(e) => { s!.minutos = Math.min(6000, Math.max(0, Math.round(e.currentTarget.valueAsNumber || 0))); mudou() }} /></label>
-      <div role="group" aria-label="Como foi">
-        {#each COMO_FOI as c}
-          <button aria-pressed={s.como_foi === c} onclick={() => { s!.como_foi = s!.como_foi === c ? null : c; mudou() }}>{c}</button>
-        {/each}
-      </div>
+      <Humor valor={s.como_foi} mudar={(v) => { s!.como_foi = v; mudou() }} />
     </div>
 
-    <div class="texto" {@attach editor}></div>
+    <Folha bind:this={folha} inicial={s.corpo} rotulo="O que aconteceu" dica="O que aconteceu hoje" focar={!s.corpo} {falar}
+      mudou={(t) => { s!.corpo = t; mudou() }} />
   </article>
-
-  <div class="barra">
-    <div>
-      {#if gravacao}
-        <button class="botao forte" onclick={audio}><Square size={16} />Parar</button>
-        <span class="num gravando">Gravando {Math.floor(segundos / 60)}:{String(segundos % 60).padStart(2, '0')}</span>
-      {:else}
-        <button class="botao quieto" onclick={audio} disabled={pedindo}><Mic size={16} />Gravar áudio</button>
-        <button class="botao quieto" onclick={() => arquivos?.click()} title="Ou cole com Ctrl V, ou arraste para a nota"><ImagePlus size={16} />Foto</button>
-        <button class="botao quieto" onclick={() => ed && inserirChecklist(ed)}><ListChecks size={16} />Checklist</button>
-      {/if}
-      <input bind:this={arquivos} type="file" multiple hidden accept="image/*,audio/*"
-        onchange={(e) => { const l = [...(e.currentTarget.files ?? [])]; e.currentTarget.value = ''; if (ed) void anexarArquivos(ed, l) }} />
-    </div>
-  </div>
 {:else if falhou}
   <article><p class="vazio">Essa sessão não está mais na pasta do diário</p></article>
 {/if}
 
 <style>
-  article { max-width: 760px; min-height: calc(100% - 68px); margin: 0 auto; padding: 32px 32px 64px; display: flex; flex-direction: column; }
+  article { max-width: 760px; min-height: 100%; margin: 0 auto; padding: 32px 32px 0; display: flex; flex-direction: column; }
   header { display: flex; align-items: center; gap: 12px; margin-bottom: 32px; }
   .volta { color: var(--suave); font-size: 14px; }
   .volta:hover { color: var(--acento); }
@@ -171,12 +113,4 @@
   .campo { width: auto; height: 32px; padding: 0 8px; font-size: 14px; color: var(--texto); background: transparent; box-shadow: none; }
   .campo:hover { background: var(--alto); }
   .minutos { width: 72px; }
-  [role='group'] { display: flex; gap: 2px; }
-  [role='group'] button { height: 32px; padding: 0 12px; border-radius: 8px; font-size: 13px; color: var(--suave); }
-  [role='group'] button:hover { background: var(--alto); }
-  [role='group'] [aria-pressed='true'] { background: var(--alto); color: var(--texto); }
-  .texto { flex: 1; display: grid; }
-  .barra { position: sticky; bottom: 0; background: var(--fundo); }
-  .barra div { max-width: 760px; margin: 0 auto; padding: 16px 20px; display: flex; align-items: center; gap: 4px; }
-  .gravando { color: var(--erro); margin-left: 12px; }
 </style>

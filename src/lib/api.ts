@@ -56,6 +56,7 @@ export interface Fim {
   minutos: number
   objetivo: string
   cumprido: string | null
+  como_foi: string | null
   corpo: string
   proximo: string
 }

@@ -19,6 +19,12 @@
 :root[data-tema='escuro'] { color-scheme: dark; }
 /* Recalculado em cada elemento que define a própria matiz, senão herdaria a da raiz. */
 :root, [style*='--h'] { --acento: light-dark(oklch(0.5 0.1 var(--h)), oklch(0.8 0.08 var(--h))); }
+/* Como foi a sessão: a cor é do sentimento, não do jogo. */
+.humor {
+  --tinta: light-dark(oklch(0.5 0.13 var(--m)), oklch(0.83 0.11 var(--m)));
+  --banho: light-dark(oklch(0.94 0.045 var(--m)), oklch(0.33 0.06 var(--m)));
+}
+.humor.cinza { --tinta: var(--suave); --banho: var(--mais-alto); }
 * { box-sizing: border-box; margin: 0; }
 html, body, #app { height: 100%; }
 body {
@@ -106,7 +112,7 @@ dialog[open] { animation: subir 200ms var(--curva); }
 /* Editor */
 .cm-editor { outline: none !important; font: 400 16px/28px 'Instrument Sans Variable', sans-serif; }
 .cm-editor .cm-scroller { font: inherit; overflow: visible; }
-.cm-editor .cm-content { padding: 0; caret-color: var(--acento); }
+.cm-editor .cm-content { min-width: 0; padding: 0; caret-color: var(--acento); }
 .cm-editor .cm-line { padding: 0; }
 .cm-editor .cm-cursor { border-left: 2px solid var(--acento); }
 .cm-editor .cm-placeholder { color: var(--apagado); }
@@ -128,11 +134,11 @@ dialog[open] { animation: subir 200ms var(--curva); }
 .cm-feita { color: var(--apagado); }
 .cm-quando { font-size: 13px; color: var(--apagado); margin-left: 12px; }
 .cm-anexo { position: relative; display: inline-block; max-width: 100%; vertical-align: top; margin: 4px 0; }
-.cm-anexo img { display: block; max-width: 100%; max-height: 440px; border-radius: 12px; }
+.cm-anexo img { display: block; max-width: 100%; max-height: var(--foto, 440px); border-radius: 12px; cursor: grab; }
 .cm-sumiu { color: var(--apagado); font-size: 14px; }
-.cm-botoes { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
+.cm-botoes { position: absolute; top: 8px; right: 8px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
 .cm-tirar {
-  height: 28px; padding: 0 12px; border-radius: 6px; font-size: 13px;
+  height: 28px; padding: 0 12px; border-radius: 6px; font-size: 13px; white-space: nowrap;
   line-height: 28px; background: rgb(15 15 16 / 0.8); color: #fff; opacity: 0; transition: opacity 140ms var(--curva);
 }
 .cm-anexo:hover .cm-tirar, .cm-tirar:focus-visible { opacity: 1; }
@@ -142,8 +148,9 @@ dialog[open] { animation: subir 200ms var(--curva); }
   padding: 0 16px 0 8px; border-radius: 12px; background: var(--cartao); box-shadow: inset 0 0 0 1px var(--fio);
   color: var(--suave);
 }
-.tocador + .cm-botoes { position: static; display: inline-flex; margin-left: 8px; vertical-align: top; padding-top: 10px; }
-.tocador + .cm-botoes .cm-tirar { background: var(--alto); opacity: 1; color: var(--suave); }
+.tocador + .cm-botoes { position: static; display: inline-flex; justify-content: flex-start; max-width: 100%; margin-left: 8px; vertical-align: top; padding: 10px 0; }
+.tocador + .cm-botoes .cm-tirar { background: var(--alto); color: var(--suave); }
+.tocador + .cm-botoes .cm-tirar:first-child { opacity: 1; }
 .tocador + .cm-botoes .cm-tirar:hover:not(:disabled) { color: var(--texto); }
 .tocador button {
   display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 8px;
@@ -154,6 +161,24 @@ dialog[open] { animation: subir 200ms var(--curva); }
   background: linear-gradient(var(--acento), var(--acento)) 0 / var(--p, 0%) 100% no-repeat var(--mais-alto);
 }
 .tocador input::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--texto); }
+.cm-tirar:has(svg) { display: grid; place-items: center; width: 28px; padding: 0; }
+.cm-marcada .cm-anexo img, .cm-marcada .tocador { outline: 2px solid var(--acento); outline-offset: 2px; }
+/* Beiradas da foto: um clique leva a escrita para cima ou para baixo dela. */
+.cm-vao { position: absolute; left: 0; right: 0; height: 12px; cursor: text; }
+.cm-vao.acima { top: -6px; }
+.cm-vao.abaixo { bottom: -6px; }
+.cm-vao::after { content: ''; position: absolute; inset: 5px 0; border-radius: 1px; background: var(--acento); opacity: 0; transition: opacity 140ms var(--curva); }
+.cm-vao:hover::after { opacity: 1; }
+.cm-lugar { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 6px; background: var(--alto); color: var(--suave); font-size: 13px; line-height: 24px; }
+.cm-alca {
+  position: absolute; z-index: 1; left: var(--alca, -28px); width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px;
+  color: var(--apagado); cursor: grab; opacity: 0; pointer-events: none; touch-action: none; transition: opacity 140ms var(--curva);
+}
+.cm-alca.visivel { opacity: 1; pointer-events: auto; }
+.cm-alca:hover { background: var(--alto); color: var(--texto); }
+.cm-destino { position: absolute; z-index: 3; left: 0; right: 0; height: 2px; border-radius: 1px; background: var(--acento); opacity: 0; pointer-events: none; }
+.cm-destino.visivel { opacity: 1; }
+.arrastando, .arrastando * { cursor: grabbing !important; user-select: none; }
 .cm-tooltip.cm-tooltip-autocomplete {
   background: var(--alto); border: 0; border-radius: 10px; padding: 4px; box-shadow: inset 0 0 0 1px var(--fio), 0 8px 24px var(--sombra);
 }

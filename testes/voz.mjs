@@ -56,12 +56,12 @@ const ate = async (f, s) => {
   }
   throw new Error(`não aconteceu em ${s} s: ${f}`)
 }
-const texto = () => p.getByLabel('O que aconteceu').inputValue()
+const texto = () => p.getByLabel('O que aconteceu').innerText()
 
 try {
   await botao('Jogar', { exact: true }).click()
   await botao('Parei de jogar').click()
-  await botao('Contar em áudio').click()
+  await botao('Gravar áudio').click()
   const t0 = Date.now()
   await botao('Parar de gravar').waitFor()
   console.log('microfone abriu em', Date.now() - t0, 'ms')
@@ -89,13 +89,13 @@ try {
   await p.keyboard.press('Control+End')
   await botao('Gravar áudio').click()
   await p.waitForTimeout(6000)
-  await botao('Parar', { exact: true }).click()
+  await botao('Parar de gravar').click()
   await ate(async () => (await p.locator('.texto .cm-content').innerText()).match(/ferreiro|floresta/gi)?.length >= 4, 40)
   await foto('voz-3-pagina')
   // Sai antes de o texto ficar pronto: ele tem que ir para o arquivo.
   await botao('Gravar áudio').click()
   await p.waitForTimeout(6000)
-  await botao('Parar', { exact: true }).click()
+  await botao('Parar de gravar').click()
   await p.locator('nav').getByRole('button', { name: 'Continuar' }).click()
   await botao('Jogar', { exact: true }).waitFor()
   const dir = join(jogo, 'Diário')

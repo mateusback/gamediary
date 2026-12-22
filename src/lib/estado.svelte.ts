@@ -1,11 +1,12 @@
 import { convertFileSrc } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
-import { diaISO, noPC } from './formato'
+import { dataHora, noPC } from './formato'
 import { api, type Biblioteca, type Instalado, type Jogo, type Tarefa } from './api'
 
 export type Tela =
   | { tipo: 'continuar' }
   | { tipo: 'fazer' }
+  | { tipo: 'calendario' }
   | { tipo: 'jogo'; jogo: string }
   | { tipo: 'sessao'; jogo: string; sessao: string }
 
@@ -14,6 +15,7 @@ export interface Rascunho {
   texto: string
   proximo: string
   anexos: string[]
+  como_foi?: string | null
   /** Só nas sessões registradas depois de jogar. */
   data?: string
 }
@@ -54,7 +56,9 @@ export const app = $state({
   tela: { tipo: 'continuar' } as Tela,
   relogio: lerRelogio(),
   agora: Date.now(),
-  aviso: null as { texto: string; erro: boolean } | null,
+  /** Mês visto no calendário; nulo acompanha o de hoje, mesmo se ele virar com o app aberto. */
+  mes: null as string | null,
+  aviso: null as { texto: string; erro: boolean; desfazer?: () => void } | null,
   captura: false,
   paleta: false,
   /** 'novo' ou o id do jogo em edição. */
@@ -86,10 +90,10 @@ export function mudarTema(t: Tema) {
 }
 
 let fimAviso = 0
-export function avisar(texto: string, erro = false) {
-  app.aviso = { texto, erro }
+export function avisar(texto: string, erro = false, desfazer?: () => void) {
+  app.aviso = { texto, erro, desfazer }
   clearTimeout(fimAviso)
-  fimAviso = window.setTimeout(() => (app.aviso = null), erro ? 7000 : 2600)
+  fimAviso = window.setTimeout(() => (app.aviso = null), desfazer ? 8000 : erro ? 7000 : 2600)
 }
 
 /** Roda e mostra o erro em vez de engolir. Devolve se deu certo. */
@@ -158,6 +162,8 @@ export async function escrever(jogo: string, minutos = 0) {
 
 export function guardarRelogio(r: Relogio | null) {
   app.relogio = r
+  // Outra sessão começou: a descartada não volta mais.
+  if (r && app.aviso?.desfazer) app.aviso = null
   if (r) localStorage.setItem(CHAVE, JSON.stringify(r))
   else localStorage.removeItem(CHAVE)
 }
@@ -219,28 +225,44 @@ export async function jaJoguei(j: Jogo) {
   if (app.relogio || !(await gravarPendentes())) return
   await recarregar()
   const d = new Date()
-  const hora = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
   guardarRelogio({
     jogo: j.id, objetivo: jogoDe(j.id)?.proximo ?? '', alvo: 0, acumulado: (app.alvo || 60) * 60_000,
     desde: null, visto: d.getTime(), comecou: d.getTime(), steam: null, avisou: true,
-    fim: { cumprido: null, texto: '', proximo: '', anexos: [], data: `${diaISO(d)}T${hora}` },
+    fim: { cumprido: null, texto: '', proximo: '', anexos: [], data: dataHora(d) },
   })
 }
 
 let fechando = 0
-export function parar() {
+let parando = false
+export async function parar() {
   clearTimeout(fechando)
   fechando = 0
   const r = app.relogio
-  if (!r || r.fim) return
+  if (!r || r.fim || parando) return
+  parando = true
+  // O tempo para já; a tela só muda depois que a página aberta foi para o disco, áudio e fotos inclusive.
   app.agora = Date.now()
-  mexer({
-    acumulado: jogado(r),
-    desde: null,
-    fim: { cumprido: null, texto: '', proximo: '', anexos: [] },
-  })
+  mexer({ acumulado: jogado(r), desde: null })
+  const guardou = await gravarPendentes()
+  parando = false
+  if (guardou) mexer({ desde: null, fim: { cumprido: null, texto: '', proximo: '', anexos: [] } })
 }
 export const cancelarSessao = () => guardarRelogio(null)
+/** Joga a sessão fora, com uns segundos para mudar de ideia. */
+export function descartarSessao() {
+  const r = app.relogio
+  if (!r) return
+  cancelarSessao()
+  avisar('Sessão descartada', false, () => {
+    if (app.relogio) return
+    guardarRelogio(r)
+    app.tela = { tipo: 'continuar' }
+    if (r.fim || !r.steam) return
+    // O jogo pode ter aberto ou fechado enquanto não havia relógio.
+    if (r.desde && app.rodando !== r.steam) void parar()
+    else if (!r.desde && app.rodando === r.steam) mexer({ desde: Date.now(), visto: Date.now() })
+  })
+}
 
 export async function lerSteam() {
   app.instalados = await api.steamInstalados().catch(() => [])
@@ -260,12 +282,11 @@ export async function steamMudou(id: number, aoAbrir = false) {
       if (aoAbrir) {
         // O jogo fechou com o Gamediary fechado: conta só até onde ele viu.
         mexer({ acumulado: r.acumulado + Math.max(0, r.visto - r.desde), desde: null })
-        parar()
+        await parar()
       } else if (!fechando) {
         // Alguns jogos fecham o lançador antes de abrir de verdade.
         fechando = window.setTimeout(() => {
-          parar()
-          void api.chamar()
+          void parar().then(() => api.chamar())
         }, 5000)
       }
     }

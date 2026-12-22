@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { EditorView } from '@codemirror/view'
   import { ask } from '@tauri-apps/plugin-dialog'
   import Image from '@lucide/svelte/icons/image'
   import Mic from '@lucide/svelte/icons/mic'
@@ -6,9 +7,10 @@
   import Trash2 from '@lucide/svelte/icons/trash-2'
   import { api } from '../lib/api'
   import { anexo, app, aoSair, avisar, escrever, foco, ir, jaJoguei, jogoDe, querJogar, tentar } from '../lib/estado.svelte'
-  import { criarEditor } from '../lib/editor'
-  import { dataCurta, duracao, nomeStatus, plural } from '../lib/formato'
+  import { criarEditor, falaNaNota, prontos } from '../lib/editor'
+  import { dataCurta, deixou, duracao, joguei, nomeStatus, plural } from '../lib/formato'
   import NovaTarefa from './NovaTarefa.svelte'
+  import Selo from './Selo.svelte'
   import Tarefa from './Tarefa.svelte'
 
   let { id }: { id: string } = $props()
@@ -30,12 +32,15 @@
       await api.salvarNotas(id, t)
       if (novo === t) novo = null
     }
-    const ed = criarEditor(el, inicial, 'Builds, segredos, mapa, o que quiser guardar', (t) => {
+    const ed: EditorView = criarEditor(el, inicial, 'Builds, segredos, mapa, o que quiser guardar', (t) => {
       novo = t
       clearTimeout(espera)
       espera = window.setTimeout(() => void tentar(salvar), 600)
+    }, { falar: falaNaNota(() => ed, id) })
+    const sair = aoSair(async () => {
+      await prontos(ed)
+      await salvar()
     })
-    const sair = aoSair(salvar)
     return () => {
       sair()
       clearTimeout(espera)
@@ -67,7 +72,7 @@
       <div>
         <h1>{j.nome}</h1>
         <p class="meta">
-          {[f ? `Jogo da vez, ${f.feitas} de ${f.meta}` : nomeStatus(j.status), j.plataforma, plural(j.sessoes.length, 'sessão', 'sessões'), total ? duracao(total) : ''].filter(Boolean).join(', ')}
+          {[f ? `Jogo da vez, ${f.feitas} de ${f.meta}` : nomeStatus(j.status), j.plataforma, plural(j.sessoes.filter(joguei).length, 'sessão', 'sessões'), total ? duracao(total) : ''].filter(Boolean).join(', ')}
         </p>
       </div>
       <div class="acoes">
@@ -89,9 +94,10 @@
             <span class="dia">{dataCurta(s.data)}</span>
             <span class="corpo">
               {#if s.titulo}<strong>{s.titulo}</strong>{/if}
-              {#if s.resumo}<span class="resumo">{s.resumo}</span>{:else if !s.titulo}<span class="resumo">Sem texto</span>{/if}
+              {#if s.resumo}<span class="resumo">{s.resumo}</span>{:else if !s.titulo}<span class="resumo">{deixou(s) || 'Sem texto'}</span>{/if}
               <span class="meta num">
-                {[s.minutos ? duracao(s.minutos) : '', s.como_foi ?? ''].filter(Boolean).join(', ')}
+                {s.minutos ? duracao(s.minutos) : ''}
+                {#if s.como_foi}<Selo valor={s.como_foi} comNome />{/if}
                 {#if s.audios}<Mic size={16} aria-label="Tem áudio" />{/if}
                 {#if s.fotos.length}<Image size={16} aria-label="Tem foto" />{/if}
               </span>
@@ -143,11 +149,11 @@
   .resumo { color: var(--suave); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .corpo .num { display: flex; align-items: center; gap: 8px; }
   .sessao img { width: 112px; height: 72px; object-fit: cover; border-radius: 8px; flex: none; }
-  aside { display: grid; gap: 40px; align-content: start; }
+  aside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; align-content: start; }
   ul { padding: 0; margin-top: 8px; }
   .mais { font-size: 14px; color: var(--apagado); padding-top: 8px; }
   .mais:hover { color: var(--texto); }
-  .notas { padding: 12px 16px; border-radius: 12px; background: var(--cartao); box-shadow: inset 0 0 0 1px var(--fio); }
+  .notas { --foto: 240px; --alca: -44px; padding: 12px 16px; border-radius: 12px; background: var(--cartao); box-shadow: inset 0 0 0 1px var(--fio); }
   .notas :global(.cm-editor) { font-size: 15px; line-height: 24px; }
   .notas :global(.cm-content) { min-height: 96px; }
   .sumiu { padding: 40px 32px; }

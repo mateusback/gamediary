@@ -8,6 +8,7 @@
   import Jogo from './telas/Jogo.svelte'
   import Sessao from './telas/Sessao.svelte'
   import ParaFazer from './telas/ParaFazer.svelte'
+  import Calendario from './telas/Calendario.svelte'
   import Captura from './telas/Captura.svelte'
   import Paleta from './telas/Paleta.svelte'
   import Ficha from './telas/Ficha.svelte'
@@ -116,6 +117,8 @@
         {/key}
       {:else if app.tela.tipo === 'fazer'}
         <ParaFazer />
+      {:else if app.tela.tipo === 'calendario'}
+        <Calendario />
       {:else if jogando}
         <EmJogo />
       {:else}
@@ -135,6 +138,7 @@
   {#if app.aviso}
     <div class={['aviso', { erro: app.aviso.erro }]} role="status" popover="manual" {@attach (el) => el.showPopover()}>
       {app.aviso.texto}
+      {#if app.aviso.desfazer}<button onclick={app.aviso.desfazer}>Desfazer</button>{/if}
     </div>
   {/if}
 </div>
@@ -147,6 +151,7 @@
     padding: 12px 16px; border-radius: 10px; background: var(--cartao); font-size: 14px; line-height: 20px;
     box-shadow: inset 0 0 0 1px var(--fio), 0 8px 24px var(--sombra); max-width: 520px;
   }
+  .aviso button { margin-left: 12px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
   .voz {
     position: fixed; right: 24px; bottom: 24px; padding: 8px 12px; border-radius: 8px; font-size: 13px; line-height: 20px;
     background: var(--alto); color: var(--suave); box-shadow: inset 0 0 0 1px var(--fio); font-variant-numeric: tabular-nums;

@@ -1,5 +1,5 @@
 import { api } from './api'
-import { anexo, app } from './estado.svelte'
+import { anexo, app, avisar, recarregar, tentar } from './estado.svelte'
 
 export const rotuloVoz = () => (app.voz.pronta ? 'Passar para texto' : 'Passar para texto (baixa 264 MB uma vez)')
 
@@ -15,6 +15,34 @@ function preparar() {
       app.voz.baixando = null
     }))
 }
+
+/** A página de sessão aberta no editor, por onde o texto entra sem brigar com quem digita. */
+let pagina: { chave: string; por: (nome: string, texto: string) => Promise<void> } | null = null
+export function paginaAberta(jogo: string, sessao: string, por: (nome: string, texto: string) => Promise<void>) {
+  const p = (pagina = { chave: `${jogo}/${sessao}`, por })
+  return () => {
+    if (pagina === p) pagina = null
+  }
+}
+
+/** Põe a fala abaixo do áudio dela: no editor, se a página estiver aberta, ou direto no arquivo. */
+export async function entregarFala(jogo: string, sessao: string, nome: string, texto: string) {
+  const naTela = () => app.tela.tipo === 'sessao' && app.tela.jogo === jogo && app.tela.sessao === sessao
+  // Abrindo: gravar por baixo agora seria desfeito pelo editor.
+  for (let i = 0; i < 50 && naTela() && pagina?.chave !== `${jogo}/${sessao}`; i++) await new Promise((r) => setTimeout(r, 100))
+  if (pagina?.chave === `${jogo}/${sessao}`) return pagina.por(nome, texto)
+  await api.juntarFala(jogo, sessao, nome, texto)
+  await recarregar()
+  avisar('O que você falou já está na nota')
+}
+
+/** Transcreve sem prender ninguém na tela. `texto` pode já estar a caminho. */
+export const falaDepois = (jogo: string, sessao: string, nome: string, texto = transcrever(nome, jogo)) =>
+  tentar(async () => {
+    const t = await texto
+    if (!t) return avisar('Não ouvi nenhuma fala nesse áudio')
+    await entregarFala(jogo, sessao, nome, t)
+  })
 
 /** O Whisper lê WAV mono de 16 kHz; o navegador decodifica o resto. */
 async function paraWav(dados: ArrayBuffer) {
@@ -44,15 +72,22 @@ async function paraWav(dados: ArrayBuffer) {
   return new Uint8Array(v.buffer)
 }
 
+/** Áudios sendo passados para texto agora, para não pedir o mesmo duas vezes. */
+export const falando = new Set<string>()
+
 /** Texto falado num anexo de áudio; vazio quando não há fala. */
 export async function transcrever(nome: string, jogo: string) {
-  await preparar()
-  app.voz.fila++
+  falando.add(nome)
+  let naFila = false
   try {
+    await preparar()
+    app.voz.fila++
+    naFila = true
     const r = await fetch(anexo(nome))
     if (!r.ok) throw new Error('Não encontrei esse áudio na pasta Anexos')
     return await api.transcrever(await paraWav(await r.arrayBuffer()), jogo)
   } finally {
-    app.voz.fila--
+    falando.delete(nome)
+    if (naFila) app.voz.fila--
   }
 }

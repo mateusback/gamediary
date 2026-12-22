@@ -11,8 +11,6 @@ export const nomeStatus = (s: string) => STATUS.find(([v]) => v === s)?.[1] ?? s
 const NO_PC = ['', 'pc', 'steam deck', 'windows']
 export const noPC = (plataforma: string | null) => NO_PC.includes((plataforma ?? '').trim().toLowerCase())
 
-export const COMO_FOI = ['travado', 'tranquilo', 'boa', 'inesquecível']
-
 export function duracao(min: number) {
   if (min < 60) return `${min} min`
   const h = Math.floor(min / 60)
@@ -24,6 +22,9 @@ const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'o
 
 export const diaISO = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+export const dataHora = (d: Date) =>
+  `${diaISO(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 
 export function dataCurta(iso: string) {
   const [a, m, d] = iso.slice(0, 10).split('-').map(Number)
@@ -45,6 +46,13 @@ export function faz(iso: string) {
   if (dias < 365) return `há ${Math.round(dias / 30)} meses`
   return dataCurta(iso)
 }
+
+/** Página escrita sem jogar não conta como sessão, igual ao combinado. */
+export const joguei = (s: { minutos: number }) => s.minutos > 0
+
+/** O que ficou numa página sem texto: "1 áudio e 2 fotos". */
+export const deixou = (s: { audios: number; fotos: string[] }) =>
+  [s.audios && plural(s.audios, 'áudio', 'áudios'), s.fotos.length && plural(s.fotos.length, 'foto', 'fotos')].filter(Boolean).join(' e ')
 
 export const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
 

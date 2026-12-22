@@ -1,6 +1,6 @@
 <script lang="ts">
   import { api } from '../lib/api'
-  import { anexo, app, cancelarSessao, ir, jogado, jogoDe, parar, tentar } from '../lib/estado.svelte'
+  import { anexo, app, descartarSessao, ir, jogado, jogoDe, parar, tentar } from '../lib/estado.svelte'
   import NovaTarefa from './NovaTarefa.svelte'
   import Tarefa from './Tarefa.svelte'
 
@@ -41,7 +41,7 @@
     <div class="acoes">
       <button class="botao forte" onclick={parar}>Parei de jogar</button>
       <button class="botao quieto" onclick={() => ir({ tipo: 'jogo', jogo: r.jogo })}>Ver minhas anotações</button>
-      <button class="botao quieto" onclick={cancelarSessao}>Cancelar sessão</button>
+      <button class="botao quieto" onclick={descartarSessao}>Cancelar sessão</button>
     </div>
   </div>
 </div>

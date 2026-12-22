@@ -68,8 +68,10 @@ export function criarTocador(src: string) {
   return { el, parar: () => (a.pause(), a.removeAttribute('src')) }
 }
 
-/** Grava do microfone até `parar`. */
-export async function gravar() {
+export type Gravacao = Awaited<ReturnType<typeof gravar>>
+
+/** Grava do microfone até `parar`. `aoCair` avisa se ele for desconectado no meio. */
+export async function gravar(aoCair: () => void) {
   let fluxo: MediaStream
   try {
     fluxo = await navigator.mediaDevices.getUserMedia({ audio: true })
@@ -80,22 +82,44 @@ export async function gravar() {
         : 'O microfone está bloqueado. Libere em Configurações do Windows, Privacidade, Microfone',
     )
   }
+  const faixa = fluxo.getAudioTracks()[0]
   const partes: Blob[] = []
   const r = new MediaRecorder(fluxo, { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 64000 })
   r.ondataavailable = (e) => e.data.size && partes.push(e.data)
+  const fechou = new Promise<void>((ok) => (r.onstop = () => ok()))
   r.start(1000)
+  faixa.onended = aoCair
+
+  // Só para desenhar a onda. Se falhar, a gravação segue sem ela.
+  let som: AudioContext | null = null
+  let ouvido: AnalyserNode | null = null
+  try {
+    som = new AudioContext()
+    ouvido = som.createAnalyser()
+    ouvido.fftSize = 4096
+    som.createMediaStreamSource(fluxo).connect(ouvido)
+    void som.resume().catch(() => {})
+  } catch {
+    ouvido = null
+  }
+  const amostra = new Float32Array(4096)
+
   return {
-    parar: () =>
-      new Promise<Blob>((ok) => {
-        const fim = () => {
-          fluxo.getTracks().forEach((t) => t.stop())
-          ok(new Blob(partes, { type: 'audio/webm' }))
-        }
-        if (r.state === 'inactive') fim()
-        else {
-          r.onstop = fim
-          r.stop()
-        }
-      }),
+    comecou: Date.now(),
+    microfone: faixa.label,
+    /** O pico do som nos últimos instantes, de 0 a 1; nulo se não dá para medir. */
+    pico: () => {
+      if (!ouvido || som?.state !== 'running') return null
+      if (faixa.muted) return 0
+      ouvido.getFloatTimeDomainData(amostra)
+      return amostra.reduce((m, x) => Math.max(m, Math.abs(x)), 0)
+    },
+    parar: async () => {
+      if (r.state !== 'inactive') r.stop()
+      await fechou
+      fluxo.getTracks().forEach((t) => t.stop())
+      void som?.close().catch(() => {})
+      return new Blob(partes, { type: 'audio/webm' })
+    },
   }
 }
