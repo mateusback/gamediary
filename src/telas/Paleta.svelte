@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { nomeAtalho } from '../lib/atalho'
   import { tx } from '../lib/idioma'
   import { api, type Achado } from '../lib/api'
   import { app, atual, daTela, escrever, ir, jogar, jogoDaVez, jogoDe, tentar } from '../lib/estado.svelte'
@@ -37,7 +38,7 @@
     const acoes: Item[] = [
       ...(vez ? [{ chave: 'a0', nome: tx('Jogar {nome}', { nome: vez.nome }), lado: tx('Jogo da vez'), abrir: () => jogar(vez) }] : []),
       ...(alvo ? [{ chave: 'a1', nome: tx('Escrever sobre {nome}', { nome: alvo.nome }), lado: 'Ctrl N', abrir: () => escrever(alvo.id) }] : []),
-      { chave: 'a2', nome: tx('Anotar para depois'), lado: 'Ctrl Alt G', abrir: () => (app.captura = true) },
+      { chave: 'a2', nome: tx('Anotar para depois'), lado: app.atalhos.anotar.atalho && nomeAtalho(app.atalhos.anotar.atalho), abrir: () => (app.captura = true) },
       { chave: 'a3', nome: tx('Adicionar jogo'), lado: '', abrir: () => (app.ficha = 'novo') },
     ]
     const jogos = (app.bib?.jogos ?? []).map((j) => ({

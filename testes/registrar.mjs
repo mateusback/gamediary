@@ -73,6 +73,14 @@ const fase = () => m.evaluate(() => document.querySelector('.palco')?.dataset.fa
 const foto = async (n) => telas && (await m.screenshot({ path: join(telas, `${n}.png`) }))
 
 try {
+  // Teclas só deste teste: as de sempre podem estar com o Gamediary de quem testa.
+  await botao('Jogar', { exact: true }).waitFor()
+  await p.evaluate(() => {
+    localStorage.setItem('gamediary.print', 'ctrl+alt+shift+F7')
+    localStorage.setItem('gamediary.anotar', 'ctrl+alt+shift+F6')
+  })
+  await p.reload()
+  await botao('Jogar', { exact: true }).waitFor()
   // O caso real: o jogo da vez aberto e contando, e o Valorant abre por cima.
   await botao('Jogar', { exact: true }).waitFor()
   steam(367520)
@@ -84,7 +92,7 @@ try {
   vigiar(m)
   await ate(async () => (await fase()) === 'pergunta')
   await m.waitForTimeout(700)
-  assert.match(await m.locator('.painel').innerText(), /Registrar VALORANT\?\s+Ctrl Alt S para sim\. O jogo da vez é Hollow Knight/)
+  assert.match(await m.locator('.painel').innerText(), /Registrar VALORANT\?\s+Ctrl Alt Shift F7 para sim\. O jogo da vez é Hollow Knight/)
   await foto('registrar-1-pergunta')
   if (telas) await p.screenshot({ path: join(telas, 'registrar-2-app.png') })
   assert.ok(!roubouFoco())
@@ -141,6 +149,16 @@ try {
   await p.waitForTimeout(3000)
   assert.equal(await p.getByText('Registrar VALORANT?').count(), 0)
   passo('some quando o jogo fecha, e nunca é nunca')
+
+  // Nas configurações dá para voltar atrás.
+  await p.locator('nav').getByRole('button', { name: 'Configurações' }).click()
+  if (telas) await p.screenshot({ path: join(telas, 'registrar-3-config.png') })
+  await botao('Voltar a perguntar').click()
+  programas('')
+  await p.waitForTimeout(2500)
+  programas(VAVA)
+  await p.getByText('Registrar VALORANT?').waitFor()
+  passo('voltar a perguntar')
 
   assert.deepEqual(erros, [])
   passo('nenhum erro no console')

@@ -9,7 +9,7 @@ As notas são arquivos Markdown comuns, então a mesma pasta abre no Obsidian.
     npm run app          # abre em modo de desenvolvimento
     npm run instalador   # gera o instalador em <target>/release/bundle/nsis
 
-O diário fica em `Documentos/Gamediary`. Dá para trocar a pasta no rodapé da barra lateral.
+O diário fica em `Documentos/Gamediary`. Dá para trocar a pasta em Configurações.
 
 ## Como funciona
 
@@ -21,7 +21,7 @@ O diário fica em `Documentos/Gamediary`. Dá para trocar a pasta no rodapé da 
 
 Áudios viram texto no próprio PC, com o Whisper. No primeiro uso o app baixa o modelo (264 MB); depois funciona sem internet.
 
-Fechar no X esconde o Gamediary na bandeja, perto do relógio, e ele continua percebendo os jogos da Steam. Para encerrar, use o botão direito no ícone e **Sair**. O início junto com o Windows liga e desliga na tela inicial ou nesse mesmo menu.
+Fechar no X esconde o Gamediary na bandeja, perto do relógio, e ele continua percebendo os jogos da Steam. Para encerrar, use o botão direito no ícone e **Sair**. O início junto com o Windows liga e desliga em Configurações ou nesse mesmo menu.
 
 Ao abrir, e a cada 6 horas, ele procura versão nova nas releases deste repositório e mostra um botão para atualizar.
 
@@ -34,11 +34,13 @@ Um overlay local pode carregar esse arquivo como script. `quando` é renovado a 
 | Atalho | O que faz |
 | --- | --- |
 | Ctrl Alt G | Anotar algo, de qualquer lugar do Windows, com o app aberto ou na bandeja |
-| Ctrl Alt S | Tirar um print e gravar a voz por cima; de novo, guardar. Dá para trocar na tela inicial |
+| Ctrl Alt S | Tirar um print e gravar a voz por cima; de novo, guardar |
 | Ctrl K | Buscar em tudo |
 | Ctrl N | Nova página no diário do jogo atual |
 | Ctrl Enter | Marcar o item da checklist |
 | `[[` | Ligar a outro jogo |
+
+Os dois com Ctrl Alt podem ser trocados em Configurações.
 
 ## Onde está cada coisa
 
@@ -91,7 +93,7 @@ Nomes de arquivo, pasta e valores do cabeçalho das notas (`status`, `como_foi`)
     node testes/momento.mjs <target>/debug/gamediary.exe
     node testes/registrar.mjs <target>/debug/gamediary.exe
 
-Rode `momento` e `registrar` sozinhos: dois apps abertos disputam o mesmo atalho do Windows.
+`momento` e `registrar` usam atalhos só deles, para não disputar com o Gamediary aberto.
 Os que recebem o executável usam o app de verdade num diário temporário e com uma Steam de mentira. Antes, gere com `npx tauri build --debug --no-bundle`.
 A compilação fica fora do OneDrive, no caminho definido em `.cargo/config.toml` (o `<target>` acima).
 

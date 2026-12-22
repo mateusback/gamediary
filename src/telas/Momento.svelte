@@ -155,7 +155,7 @@
     return !mediu || falou > 1 || (Date.now() - comecou > 2500 && maior > VOZ / 4)
   }
   function dica(falou: boolean) {
-    const a = lerAtalho()
+    const a = lerAtalho('print')
     if (!a) return tx('Fale, eu guardo quando você parar')
     return tx(falou ? '{atalho} para guardar' : 'Fale, ou aperte {atalho}', { atalho: nomeAtalho(a) })
   }

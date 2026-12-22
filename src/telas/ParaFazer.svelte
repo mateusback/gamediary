@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { nomeAtalho } from '../lib/atalho'
   import { tx } from '../lib/idioma'
   import { app, ir, matiz } from '../lib/estado.svelte'
   import NovaTarefa from './NovaTarefa.svelte'
@@ -36,7 +37,9 @@
     <p class="vazio">
       {feitas
         ? tx('O que você marcar como feito aparece aqui')
-        : tx('Viu algo legal sobre um jogo? Cole o link aqui, ou aperte Ctrl Alt G de qualquer lugar do Windows')}
+        : app.atalhos.anotar.atalho
+          ? tx('Viu algo legal sobre um jogo? Cole o link aqui, ou aperte {atalho} de qualquer lugar do Windows', { atalho: nomeAtalho(app.atalhos.anotar.atalho) })
+          : tx('Viu algo legal sobre um jogo? Cole o link aqui')}
     </p>
   {/if}
 </div>

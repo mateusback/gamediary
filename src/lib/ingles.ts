@@ -36,11 +36,10 @@ export const EN = {
 
   // Barra lateral
   'Diário': 'Diary', 'Buscar': 'Search', 'Continuar': 'Continue', 'Calendário': 'Calendar', 'Para fazer': 'To do',
-  'Anotar rápido': 'Quick note', 'Ctrl Alt G, mesmo com o app minimizado': 'Ctrl Alt G, even with the app minimized',
+  'Anotar rápido': 'Quick note', '{atalho}, mesmo com o app minimizado': '{atalho}, even with the app minimized',
   'da vez': 'current', 'Jogo da vez': 'Current game', 'Guardados': 'Set aside', 'Adicionar jogo': 'Add game',
   'Parei de jogar': 'I stopped playing', 'Baixando': 'Downloading', 'Versão': 'Version', 'Atualizar': 'Update',
-  'Tema do Windows': 'Windows theme', 'Tema claro': 'Light theme', 'Tema escuro': 'Dark theme',
-  'Onde guardar o diário': 'Where to keep the diary', 'Abrir a pasta das notas': 'Open the notes folder',
+  'Onde guardar o diário': 'Where to keep the diary',
   'Idioma: português. Mudar para inglês': 'Language: English. Switch to Portuguese',
   'Espere a transcrição ou o download terminar para mudar o idioma': 'Wait for the transcription or download to finish before switching languages',
 
@@ -58,8 +57,7 @@ export const EN = {
   'Escrever no diário': 'Write in the diary', 'Algo para tentar, ou um link': 'Something to try, or a link',
   'Virar o próximo passo': 'Make it the next step', 'Fazer agora': 'Do it now', 'Ver mais {n}': 'Show {n} more',
   'Para ver depois de jogar': 'For after you play', '{links} para depois da sessão de hoje': "{links} for after today's session", 'Ver mesmo assim': 'Show anyway',
-  'Suas semanas': 'Your weeks', 'Me lembrar dele quando eu abrir outro jogo na Steam': 'Remind me of it when I open another game on Steam',
-  'Abrir com o Windows, na bandeja': 'Start with Windows, in the tray', 'Trocar de jogo': 'Switch games',
+  'Suas semanas': 'Your weeks', 'Trocar de jogo': 'Switch games',
 
   // Escolha e combinado
   'Um jogo por vez': 'One game at a time',
@@ -89,6 +87,16 @@ export const EN = {
   'O que aconteceu': 'What happened', 'Uma linha já serve, ou conte em áudio': 'One line is enough, or tell it out loud',
   'Por onde você começa da próxima vez': 'Where will you start next time?', 'O primeiro passo, bem pequeno': 'The first step, a tiny one',
   'Guardar sessão': 'Save session', 'Guardar e escrever mais': 'Save and write more', 'Não contar esta': "Don't count this one",
+
+  // Configurações
+  'Configurações': 'Settings', 'Atalhos': 'Shortcuts', 'Jogos': 'Games', 'Aparência': 'Appearance', 'Tema': 'Theme', 'Idioma': 'Language',
+  'Funcionam em qualquer lugar do Windows, com o jogo aberto. Clique nas teclas para trocar': 'They work anywhere in Windows, with your game open. Click the keys to change them',
+  'Abre o Gamediary para uma dica, um link ou uma ideia': 'Opens Gamediary for a tip, a link or an idea', 'Voltar ao original': 'Reset',
+  'Lembrar do jogo da vez': 'Remind me of my current game', 'Aparece quando eu perguntar sobre outro jogo que você abriu': 'Shows up when I ask about another game you opened',
+  'Não pergunto sobre estes': "I don't ask about these", 'Voltar a perguntar': 'Ask again',
+  'Do Windows': 'Windows', 'Claro': 'Light', 'Escuro': 'Dark',
+  'Abrir com o Windows': 'Start with Windows', 'Fica na bandeja, perto do relógio, para perceber seus jogos': 'Stays in the tray, next to the clock, to notice your games',
+  'Pasta do diário': 'Diary folder', 'Abrir': 'Open',
 
   // Registrar outro jogo
   'Registrar {nome}?': 'Track {nome}?', '{atalho} para sim': '{atalho} for yes', 'Responda no Gamediary': 'Answer in Gamediary',
@@ -171,7 +179,8 @@ export const EN = {
   'Juntar uma imagem': 'Attach an image', 'Juntar uma imagem, ou cole com Ctrl V': 'Attach an image, or paste with Ctrl V',
   'Imagem que vai junto': 'Attached image', 'Tirar a imagem': 'Remove the image',
   'Mostrar': 'Show', 'Abertas': 'Open', 'Feitas': 'Done', 'O que você marcar como feito aparece aqui': 'What you check off shows up here',
-  'Viu algo legal sobre um jogo? Cole o link aqui, ou aperte Ctrl Alt G de qualquer lugar do Windows': 'Saw something cool about a game? Paste the link here, or press Ctrl Alt G from anywhere in Windows',
+  'Viu algo legal sobre um jogo? Cole o link aqui, ou aperte {atalho} de qualquer lugar do Windows': 'Saw something cool about a game? Paste the link here, or press {atalho} from anywhere in Windows',
+  'Viu algo legal sobre um jogo? Cole o link aqui': 'Saw something cool about a game? Paste the link here',
   'do diário, {dia}': 'from the diary, {dia}', 'Mover para um jogo': 'Move to a game', 'Mover para': 'Move to', 'Apagar anotação': 'Delete note',
 
   // Busca
@@ -237,6 +246,6 @@ export const ERROS: Record<string, string> = {
   'Não consegui guardar o print': "Couldn't save the screenshot",
   'Não consegui abrir a janela do print': "Couldn't open the screenshot window",
   'Essa tecla não serve de atalho': "That key can't be a shortcut",
-  'Esse atalho já é o de anotar rápido': 'That shortcut is already used for quick notes',
+  'Esse atalho já está em uso no Gamediary. Escolha outro': 'Gamediary already uses that shortcut. Pick another',
   'Outro programa já usa esse atalho. Escolha outro': 'Another program already uses that shortcut. Pick another',
 }

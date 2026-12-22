@@ -70,10 +70,20 @@ const fase = () => m.evaluate(() => document.querySelector('.palco')?.dataset.fa
 const foto = async (n) => telas && (await m.screenshot({ path: join(telas, `${n}.png`) }))
 
 try {
+  // Teclas só deste teste: as de sempre podem estar com o Gamediary de quem testa.
+  await botao('Jogar', { exact: true }).waitFor()
+  await p.evaluate(() => {
+    localStorage.setItem('gamediary.print', 'ctrl+alt+shift+F9')
+    localStorage.setItem('gamediary.anotar', 'ctrl+alt+shift+F8')
+  })
+  await p.reload()
+  await botao('Jogar', { exact: true }).waitFor()
   // Fora de uma sessão a janela nem existe; o primeiro print cria.
+  const config = () => p.locator('nav').getByRole('button', { name: 'Configurações' }).click()
+  await config()
   await botao('Experimentar').waitFor()
   assert.equal(ctx.pages().length, 1)
-  assert.equal(await botao('Ctrl Alt S').count(), 1)
+  assert.equal(await botao('Ctrl Alt Shift F9').count(), 1)
   await botao('Experimentar').click()
   m = await ate(() => ctx.pages().find((x) => x !== p))
   vigiar(m)
@@ -96,9 +106,10 @@ try {
   passo('fora da sessão: foto e voz numa página de hoje, sem roubar o foco')
 
   // Durante o jogo: quadro a quadro, com a janela já pronta.
+  await p.locator('nav').getByRole('button', { name: 'Continuar' }).click()
   await botao('Jogar', { exact: true }).click()
   await p.getByRole('timer').waitFor()
-  await p.getByText('Ctrl Alt S tira um print').waitFor()
+  await p.getByText('Ctrl Alt Shift F9 tira um print').waitFor()
   await m.evaluate(() => {
     window.quadros = []
     const olha = (t) => {
@@ -168,22 +179,32 @@ try {
   await ate(async () => (await fase()) === 'nada')
   passo('na página aberta, sem brigar com quem digita')
 
-  // Trocar o atalho.
-  await p.locator('nav').getByRole('button', { name: 'Continuar' }).click()
-  await botao('Ctrl Alt S').click()
+  // Trocar os atalhos.
+  await config()
+  await botao('Ctrl Alt Shift F9').click()
   await p.keyboard.press('b')
   await p.getByText('Junte Ctrl ou Alt').waitFor()
-  await p.keyboard.press('Control+Alt+g')
-  await p.getByText('Esse atalho já é o de anotar rápido').waitFor()
-  if (telas) await p.screenshot({ path: join(telas, 'momento-5-atalho.png') })
-  await botao('Ctrl Alt S').click()
   await p.keyboard.press('Control+Alt+Shift+F11')
   await botao('Ctrl Alt Shift F11').waitFor()
-  assert.equal(await p.locator('.print .erro').count(), 0)
+  assert.equal(await p.locator('#d-print.erro').count(), 0)
+  // O mesmo para os dois não dá: o de anotar continua como estava.
+  await p.locator('[aria-describedby="r-anotar d-anotar"]').click()
+  await p.keyboard.press('Control+Alt+Shift+F11')
+  await p.getByText('Esse atalho já está em uso no Gamediary').waitFor()
+  await botao('Ctrl Alt Shift F8').waitFor()
+  await botao('Ctrl Alt Shift F8').click()
+  await p.keyboard.press('Control+Alt+Shift+F10')
+  await botao('Ctrl Alt Shift F10').waitFor()
+  if (telas) await p.screenshot({ path: join(telas, 'momento-5-config.png') })
   await p.reload()
+  await config()
+  await botao('Ctrl Alt Shift F10').waitFor()
   await botao('Ctrl Alt Shift F11').click()
   await p.keyboard.press('Backspace')
   await botao('Desligado').waitFor()
+  await botao('Voltar ao original').first().click()
+  // Volta ao Ctrl Alt S, ou avisa que ele está ocupado por outro programa.
+  await botao('Ctrl Alt S').or(p.getByText('Outro programa já usa esse atalho')).first().waitFor()
   passo('trocar, recusar e desligar o atalho')
 
   assert.deepEqual(erros, [])

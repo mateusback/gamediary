@@ -15,6 +15,7 @@
   import Paleta from './telas/Paleta.svelte'
   import Ficha from './telas/Ficha.svelte'
   import EmJogo from './telas/EmJogo.svelte'
+  import Config from './telas/Config.svelte'
   import Fim from './telas/Fim.svelte'
   import Registrar from './telas/Registrar.svelte'
   import Troca from './telas/Troca.svelte'
@@ -39,7 +40,7 @@
 
   // A janela do print só existe para quem está jogando; fora disso, ela abre no primeiro uso.
   $effect(() => {
-    if (naLive && app.print.atalho) void api.momentoPreparar().catch(() => {})
+    if (naLive && app.atalhos.print.atalho) void api.momentoPreparar().catch(() => {})
   })
   const corDoPrint = $derived(app.bib ? matiz(destino()) : 78)
   $effect(() => localStorage.setItem('gamediary.cor', String(corDoPrint)))
@@ -70,7 +71,8 @@
     // Notas mudadas em outro editor (ou pelo OneDrive) aparecem ao voltar.
     const foco = () => void recarregar()
     window.addEventListener('focus', foco)
-    void mudarAtalho(app.print.atalho)
+    void mudarAtalho('print', app.atalhos.print.atalho)
+    void mudarAtalho('anotar', app.atalhos.anotar.atalho)
     const momento = listen<Momento>('momento-novo', async (e) => {
       const r: Resposta = await receber(e.payload).then((nome) => ({ nome }), (x) => ({ erro: x instanceof Error ? x.message : String(x) }))
       await emitTo('momento', 'momento-guardado', r)
@@ -157,6 +159,8 @@
         <ParaFazer />
       {:else if app.tela.tipo === 'calendario'}
         <Calendario />
+      {:else if app.tela.tipo === 'config'}
+        <Config />
       {:else if jogando}
         <EmJogo />
       {:else}
