@@ -32,7 +32,7 @@ const proc = spawn(exe, {
   env: {
     ...process.env, GAMEDIARY_CONFIG: join(base, 'cfg'), GAMEDIARY_STEAM: steam, GAMEDIARY_MODELOS: join(base, 'modelos'),
     WEBVIEW2_USER_DATA_FOLDER: join(base, 'wv'),
-    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${porta} --use-fake-device-for-media-stream --use-fake-ui-for-media-stream`,
+    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${porta} --lang=en-US --use-fake-device-for-media-stream --use-fake-ui-for-media-stream`,
   },
   stdio: 'inherit',
 })
@@ -84,7 +84,7 @@ const pagina = (jogo, dias, hora, min, titulo, humor, corpo) =>
     `---\ntitulo: ${titulo}\ndata: ${ha(dias)}T${hora}\nminutos: ${min}\ncomo_foi: ${humor}\n---\n\n${corpo}\n`)
 
 try {
-  await p.getByRole('heading', { name: 'Um jogo por vez' }).waitFor()
+  await p.getByRole('heading', { name: 'One game at a time' }).waitFor()
   await tema('escuro')
   await p.locator('.tres img').nth(2).waitFor()
   await p.waitForTimeout(2500)
@@ -101,55 +101,55 @@ try {
     writeFileSync(join(cofre, 'Anexos', n), Buffer.from(await (await baixar(telas[i].path_full)).arrayBuffer()))))
 
   const HK = 'Hollow Knight'
-  pagina(HK, 9, '20:40', 85, 'Primeira descida', 'tranquilo', 'Cheguei em Dirtmouth e já desci o poço. O mapa só aparece quando acho o cartógrafo.')
-  pagina(HK, 6, '21:10', 70, 'Por um fio', 'boa', '![[Foto 1.jpg]]\nSobrou uma máscara. Corri para o banco com o coração na mão.')
-  pagina(HK, 2, '21:30', 95, 'Hornet, na sétima tentativa', 'inesquecível', 'Parei de atacar no susto e comecei a esperar a vez. Aí ela caiu.')
-  for (const [d, h, m, t, c] of [[13, '22:00', 60, 'Colheita', 'tranquilo'], [16, '19:30', 45, 'Dia de chuva', 'tranquilo'], [20, '20:00', 80, 'Primeiro inverno', 'boa'], [27, '21:00', 90, 'Mina', 'boa']])
-    pagina('Stardew Valley', d, h, m, t, c, 'Reguei tudo e fui dormir cedo.')
-  for (const [d, m, t, c] of [[45, 130, 'O cume', 'inesquecível'], [48, 75, 'Quase lá', 'tensa'], [53, 110, 'Templo', 'travado'], [59, 90, 'Hotel', 'boa'], [66, 60, 'Começo', 'boa']])
-    pagina('Celeste', d, '21:00', m, t, c, 'Mais uma tela, só mais uma.')
-  for (const [d, m, t] of [[60, 50, 'Escapei'], [70, 95, 'Elísio'], [74, 60, 'Asfódelos']]) pagina('Hades', d, '22:00', m, t, 'boa', 'Mais uma fuga.')
+  pagina(HK, 9, '20:40', 85, 'First descent', 'tranquilo', 'Reached Dirtmouth and went straight down the well. No map until I find the mapmaker.')
+  pagina(HK, 6, '21:10', 70, 'By a thread', 'boa', '![[Foto 1.jpg]]\nOne mask left. Ran for the bench with my heart in my throat.')
+  pagina(HK, 2, '21:30', 95, 'Hornet, seventh try', 'inesquecível', 'Stopped panicking and started waiting for my turn. Then she went down.')
+  for (const [d, h, m, t, c] of [[13, '22:00', 60, 'Harvest', 'tranquilo'], [16, '19:30', 45, 'Rainy day', 'tranquilo'], [20, '20:00', 80, 'First winter', 'boa'], [27, '21:00', 90, 'The mines', 'boa']])
+    pagina('Stardew Valley', d, h, m, t, c, 'Watered everything and went to bed early.')
+  for (const [d, m, t, c] of [[45, 130, 'The summit', 'inesquecível'], [48, 75, 'Almost there', 'tensa'], [53, 110, 'Temple', 'travado'], [59, 90, 'Hotel', 'boa'], [66, 60, 'Beginning', 'boa']])
+    pagina('Celeste', d, '21:00', m, t, c, 'One more screen, just one more.')
+  for (const [d, m, t] of [[60, 50, 'I got out'], [70, 95, 'Elysium'], [74, 60, 'Asphodel']]) pagina('Hades', d, '22:00', m, t, 'boa', 'One more escape.')
   writeFileSync(join(cofre, 'Jogos', HK, 'Para fazer.md'),
-    '- [ ] Comprar a lanterna na loja\n- [ ] Voltar no baú atrás da parede quebrada\n- [ ] Falar com o cartógrafo\n- [ ] Lore de Hallownest https://www.youtube.com/watch?v=UAO2urG23S4\n')
-  await invocar('definir_proximo', { id: HK, passo: 'Achar a entrada da Cidade das Lágrimas' })
+    '- [ ] Buy the lantern at the shop\n- [ ] Go back to the chest behind the broken wall\n- [ ] Talk to the mapmaker\n- [ ] Hallownest lore https://www.youtube.com/watch?v=UAO2urG23S4\n')
+  await invocar('definir_proximo', { id: HK, passo: 'Find the way into the City of Tears' })
   writeFileSync(join(cofre, 'Foco.md'), `---\njogo: ${HK}\ndesde: ${ha(9)}T20:00\nmeta: 5\nsessoes_antes: 0\n---\n\n`)
 
   // O mesmo lugar nos dois temas, para o README seguir o do leitor.
   await tema('claro')
-  await botao('Jogar', { exact: true }).waitFor()
+  await botao('Play', { exact: true }).waitFor()
   await foto('home-light')
   await tema('escuro')
-  await botao('Jogar', { exact: true }).waitFor()
+  await botao('Play', { exact: true }).waitFor()
   await foto('home-dark')
 
   // A página completa, escrita pelo próprio app.
-  await botao('Escrever no diário').click()
-  await p.getByLabel('Título').fill('Entrei na mina errada')
-  await p.getByLabel('Minutos').fill('75')
-  await botao('Emocionante').click()
+  await botao('Write in the diary').click()
+  await p.getByLabel('Title').fill('Wrong mine')
+  await p.getByLabel('Minutes').fill('75')
+  await botao('Moving').click()
   await p.locator('.folha .cm-content').click()
-  await p.keyboard.type('Fui procurar a cidade e saí numa mina de cristal. **Me perdi e adorei.**\n')
+  await p.keyboard.type('Went looking for the city and ended up in a crystal mine. **Got lost and loved it.**\n')
   await p.locator('.folha input[type=file]').setInputFiles(join(cofre, 'Anexos', 'Foto 2.jpg'))
   await p.locator('.folha .cm-anexo img').waitFor()
-  await botao('Gravar áudio').click()
-  await p.getByText('Gravando 0:04').waitFor()
-  await botao('Parar de gravar').click()
+  await botao('Record audio').click()
+  await p.getByText('Recording 0:04').waitFor()
+  await botao('Stop recording').click()
   await p.locator('.folha .tocador').waitFor()
   await botao('Checklist').click()
-  await p.keyboard.type('Voltar com o pulo duplo')
+  await p.keyboard.type('Come back with the double jump')
   await p.keyboard.press('Enter')
-  await p.keyboard.type('Comprar o mapa daqui')
+  await p.keyboard.type('Buy the map for this place')
   await p.waitForTimeout(900)
   await p.locator('main').evaluate((m) => m.scrollTo(0, 0))
   await foto('page', 940)
 
-  await menu('Calendário')
+  await menu('Calendar')
   await foto('calendar')
   await menu(HK)
   await foto('game')
 
-  await menu('Continuar')
-  await botao('Jogar', { exact: true }).click()
+  await menu('Continue')
+  await botao('Play', { exact: true }).click()
   await p.getByRole('timer').waitFor()
   await p.evaluate(() => {
     const k = 'gamediary.sessao'
@@ -160,18 +160,18 @@ try {
   await p.getByRole('timer').waitFor()
   await foto('playing', 830)
   writeFileSync(join(steam, 'rodando.txt'), '0')
-  await p.getByRole('heading', { name: 'O que aconteceu' }).waitFor({ timeout: 20000 })
-  await p.getByText('Em parte').click()
-  await botao('Tensa').click()
+  await p.getByRole('heading', { name: 'What happened' }).waitFor({ timeout: 20000 })
+  await p.getByText('Partly').click()
+  await botao('Tense').click()
   // Ao fechar o jogo a janela vem para a frente, e uma tecla de quem está no PC pode cair nela.
-  const contou = 'Achei o elevador, mas morri na volta e perdi tudo.'
-  const passo = 'Pegar o que deixei perto do elevador'
-  await p.getByLabel('Por onde você começa da próxima vez').fill(passo)
+  const contou = 'Found the elevator, but died on the way back and lost it all.'
+  const passo = 'Pick up what I left by the elevator'
+  await p.getByLabel('Where will you start next time?').fill(passo)
   await p.locator('.folha .cm-content').fill(contou)
   await foto('wrap-up', 860)
   assert.equal((await p.locator('.folha .cm-content').innerText()).trim(), contou)
-  assert.equal(await p.getByLabel('Por onde você começa da próxima vez').inputValue(), passo)
-  await botao('Não contar esta').click()
+  assert.equal(await p.getByLabel('Where will you start next time?').inputValue(), passo)
+  await botao("Don't count this one").click()
 } catch (e) {
   await foto('falha').catch(() => {})
   throw e

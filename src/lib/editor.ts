@@ -1,3 +1,4 @@
+import { LOCAL, tx } from './idioma'
 import { autocompletion, type CompletionContext } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
@@ -33,8 +34,14 @@ const opcoes = Facet.define<Opcoes, Opcoes>({ combine: (l) => l[0] })
 const SOBE = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 13V3M4 7l4-4 4 4"/></svg>'
 const DESCE = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3v10M4 9l4 4 4-4"/></svg>'
 
+const MOLDURA = {
+  audio: [tx('Subir áudio'), tx('Descer áudio'), tx('Tira o áudio da nota. O arquivo continua na pasta Anexos')],
+  foto: [tx('Subir foto'), tx('Descer foto'), tx('Tira a foto da nota. O arquivo continua na pasta Anexos')],
+  link: [tx('Subir link'), tx('Descer link'), tx('Tira o link da nota')],
+}
 /** O que foto, áudio e cartão de link têm em comum: mover, tirar e escrever em volta. */
-function moldura(view: EditorView, caixa: HTMLElement, oque: string, nota = '') {
+function moldura(view: EditorView, caixa: HTMLElement, oque: keyof typeof MOLDURA) {
+  const [subir, descer, tirar] = MOLDURA[oque]
   const onde = () => view.posAtDOM(caixa)
   const botoes = document.createElement('span')
   botoes.className = 'cm-botoes'
@@ -56,8 +63,8 @@ function moldura(view: EditorView, caixa: HTMLElement, oque: string, nota = '') 
     const i = blocoEm(view.state.doc, onde())
     if (mover(view, i, i + n)) view.focus()
   }
-  const sobe = criar(SOBE, `Subir ${oque.slice(2)}`, andar(-1))
-  botoes.append(sobe, criar(DESCE, `Descer ${oque.slice(2)}`, andar(1)), criar('Tirar', `Tira ${oque} da nota${nota}`, () => {
+  const sobe = criar(SOBE, subir, andar(-1))
+  botoes.append(sobe, criar(DESCE, descer, andar(1)), criar(tx('Tirar'), tirar, () => {
     const de = onde()
     const linha = view.state.doc.lineAt(de)
     if (ehAnexo(linha.text)) return tirarLinha(view, de)
@@ -69,7 +76,7 @@ function moldura(view: EditorView, caixa: HTMLElement, oque: string, nota = '') 
   for (const acima of [true, false]) {
     const vao = document.createElement('span')
     vao.className = `cm-vao ${acima ? 'acima' : 'abaixo'}`
-    vao.title = acima ? 'Escrever acima' : 'Escrever abaixo'
+    vao.title = acima ? tx('Escrever acima') : tx('Escrever abaixo')
     vao.onclick = () => escreverPerto(view, onde(), acima)
     caixa.append(vao)
   }
@@ -97,12 +104,12 @@ class Anexo extends WidgetType {
     const caixa = document.createElement('span')
     caixa.className = 'cm-anexo'
     const eAudio = AUDIO.test(this.nome)
-    const { botao, onde } = moldura(view, caixa, eAudio ? 'o áudio' : 'a foto', '. O arquivo continua na pasta Anexos')
+    const { botao, onde } = moldura(view, caixa, eAudio ? 'audio' : 'foto')
     if (eAudio) {
       const { el, parar } = criarTocador(anexo(this.nome))
       ;(caixa as HTMLElement & { parar?: () => void }).parar = parar
       caixa.prepend(el)
-      const v = botao(rotuloVoz(), 'Escreve o que foi dito logo abaixo do áudio', () => {
+      const v = botao(rotuloVoz(), tx('Escreve o que foi dito logo abaixo do áudio'), () => {
         v.disabled = true
         void view.state.facet(opcoes).falar(this.nome).finally(() => {
           v.disabled = false
@@ -112,14 +119,14 @@ class Anexo extends WidgetType {
       v.tabIndex = 0
     } else {
       const img = document.createElement('img')
-      img.alt = `Foto ${this.nome}`
+      img.alt = tx('Foto {nome}', { nome: this.nome })
       img.draggable = false
       const largura = Number(this.ref.split('|')[1]?.match(/^\s*(\d+)/)?.[1])
       if (largura) img.style.width = `${largura}px`
       img.onload = () => view.requestMeasure()
       img.onerror = () => {
         const aviso = document.createElement('span')
-        aviso.textContent = `Imagem não encontrada: ${this.nome}`
+        aviso.textContent = tx('Imagem não encontrada: {nome}', { nome: this.nome })
         img.replaceWith(aviso)
         caixa.classList.add('cm-sumiu')
         view.requestMeasure()
@@ -175,8 +182,8 @@ class CartaoLink extends WidgetType {
   toDOM(view: EditorView) {
     const caixa = document.createElement('span')
     caixa.className = 'cm-anexo cm-link'
-    const { botao, onde } = moldura(view, caixa, 'o link')
-    botao('Só o link', 'Troca o cartão pelo link escrito', () => {
+    const { botao, onde } = moldura(view, caixa, 'link')
+    botao(tx('Só o link'), tx('Troca o cartão pelo link escrito'), () => {
       void tentar(async () => {
         await api.esquecerPrevia(this.url)
         cartoes.delete(this.url)
@@ -237,7 +244,7 @@ class PedirPrevia extends WidgetType {
     b.type = 'button'
     b.className = 'cm-previa'
     b.disabled = this.indo
-    b.textContent = this.indo ? 'Buscando prévia' : 'Mostrar prévia'
+    b.textContent = this.indo ? tx('Buscando prévia') : tx('Mostrar prévia')
     b.onmousedown = (e) => e.preventDefault()
     b.onclick = () => void tentar(() => buscarPrevia(this.url))
     return b
@@ -294,7 +301,7 @@ export function porFala(view: EditorView, nome: string, texto: string) {
     const fim = l.from + l.text.indexOf(']]', i) + 2
     return view.dispatch({ changes: { from: fim, insert: fim === l.to && n < doc.lines ? `\n${texto}` : `\n${texto}\n` } })
   }
-  avisar('Esse áudio saiu da nota, então o texto dele não entrou')
+  avisar(tx('Esse áudio saiu da nota, então o texto dele não entrou'))
 }
 
 /** Para as notas do jogo, que não têm página própria onde o texto possa chegar depois. */
@@ -302,9 +309,9 @@ export const falaNaNota = (view: () => EditorView, jogo: string) => (nome: strin
   tentar(async () => {
     if (falando.has(nome)) return
     const texto = await transcrever(nome, jogo)
-    if (!texto) return avisar('Não ouvi nenhuma fala nesse áudio')
+    if (!texto) return avisar(tx('Não ouvi nenhuma fala nesse áudio'))
     if (view().dom.isConnected) porFala(view(), nome, texto)
-    else avisar('O texto ficou pronto depois que a página fechou. Peça de novo no áudio')
+    else avisar(tx('O texto ficou pronto depois que a página fechou. Peça de novo no áudio'))
   })
 
 class Caixa extends WidgetType {
@@ -319,7 +326,7 @@ class Caixa extends WidgetType {
     c.type = 'checkbox'
     c.className = 'caixa'
     c.checked = this.feita
-    c.setAttribute('aria-label', 'Feito')
+    c.setAttribute('aria-label', tx('Feito'))
     c.onmousedown = (e) => e.preventDefault()
     c.onclick = (e) => {
       e.preventDefault()
@@ -458,7 +465,7 @@ function decorar(view: EditorView): { deco: DecorationSet; atomos: DecorationSet
             const m = linha.text.match(FEITA)
             if (m && !ativa(n.from)) {
               const a = linha.from + m.index!
-              const w = m[1] ? new Texto(`feito ${dataCurta(m[1])}`, 'cm-quando') : undefined
+              const w = m[1] ? new Texto(tx('feito {dia}', { dia: dataCurta(m[1]) }), 'cm-quando') : undefined
               d.push(Decoration.replace({ widget: w }).range(a, linha.to))
             }
           }
@@ -552,7 +559,7 @@ export async function prontos(v: EditorView) {
 export function anexarArquivos(v: EditorView, arquivos: Iterable<File>, pos?: number) {
   const fs = [...arquivos]
   if (!fs.length) return
-  const lugar = reservar(v, fs.length > 1 ? 'Guardando as fotos' : 'Guardando a foto', pos)
+  const lugar = reservar(v, fs.length > 1 ? tx('Guardando as fotos') : tx('Guardando a foto'), pos)
   if (pos !== undefined) v.dispatch({ selection: { anchor: pos } })
   v.focus()
   const todos = salvando.get(v) ?? new Set()
@@ -606,7 +613,7 @@ export function criarEditor(alvo: HTMLElement, texto: string, dica: string, mudo
         guardar ? Prec.highest(keymap.of([{ key: 'Mod-Enter', run: () => (guardar(), true) }])) : [],
         drawSelection(),
         EditorView.lineWrapping,
-        EditorView.contentAttributes.of({ spellcheck: 'true', lang: 'pt-BR', 'aria-label': op.rotulo ?? dica }),
+        EditorView.contentAttributes.of({ spellcheck: 'true', lang: LOCAL, 'aria-label': op.rotulo ?? dica }),
         placeholder(dica),
         markdown({ base: markdownLanguage }),
         syntaxHighlighting(cores),

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tx } from '../lib/idioma'
   import type { EditorView } from '@codemirror/view'
   import { ask } from '@tauri-apps/plugin-dialog'
   import Image from '@lucide/svelte/icons/image'
@@ -32,7 +33,7 @@
       await api.salvarNotas(id, t)
       if (novo === t) novo = null
     }
-    const ed: EditorView = criarEditor(el, inicial, 'Builds, segredos, mapa, o que quiser guardar', (t) => {
+    const ed: EditorView = criarEditor(el, inicial, tx('Builds, segredos, mapa, o que quiser guardar'), (t) => {
       novo = t
       clearTimeout(espera)
       espera = window.setTimeout(() => void tentar(salvar), 600)
@@ -52,14 +53,14 @@
 
   async function apagar() {
     if (!j) return
-    const sim = await ask(`${plural(j.sessoes.length, 'sessão vai', 'sessões vão')} junto. Dá para recuperar pela Lixeira do Windows.`, {
-      title: `Apagar ${j.nome}`, kind: 'warning', okLabel: 'Apagar', cancelLabel: 'Cancelar',
+    const sim = await ask(tx('{sessoes} junto. Dá para recuperar pela Lixeira do Windows.', { sessoes: plural(j.sessoes.length, 'sessão vai', 'sessões vão') }), {
+      title: tx('Apagar {nome}', { nome: j.nome }), kind: 'warning', okLabel: tx('Apagar'), cancelLabel: tx('Cancelar'),
     })
     if (!sim) return
     await ir({ tipo: 'continuar' })
     if (await tentar(() => api.apagar(id, null))) {
       await ir({ tipo: 'continuar' })
-      avisar('Jogo na Lixeira')
+      avisar(tx('Jogo na Lixeira'))
     }
   }
 </script>
@@ -72,63 +73,63 @@
       <div>
         <h1>{j.nome}</h1>
         <p class="meta">
-          {[f ? `Jogo da vez, ${f.feitas} de ${f.meta}` : nomeStatus(j.status), j.plataforma, plural(j.sessoes.filter(joguei).length, 'sessão', 'sessões'), total ? duracao(total) : ''].filter(Boolean).join(', ')}
+          {[f ? tx('Jogo da vez, {n} de {total}', { n: f.feitas, total: f.meta }) : nomeStatus(j.status), j.plataforma, plural(j.sessoes.filter(joguei).length, 'sessão', 'sessões'), total ? duracao(total) : ''].filter(Boolean).join(', ')}
         </p>
       </div>
       <div class="acoes">
-        <button class="icone" onclick={() => (app.ficha = id)} aria-label="Editar jogo" title="Editar jogo"><SlidersHorizontal size={16} /></button>
-        <button class="icone" onclick={apagar} aria-label="Apagar jogo" title="Apagar jogo"><Trash2 size={16} /></button>
-        {#if !app.relogio}<button class="botao quieto" onclick={() => jaJoguei(j)}>Já joguei</button>{/if}
-        <button class="botao" onclick={() => escrever(id)}>Escrever</button>
+        <button class="icone" onclick={() => (app.ficha = id)} aria-label={tx('Editar jogo')} title={tx('Editar jogo')}><SlidersHorizontal size={16} /></button>
+        <button class="icone" onclick={apagar} aria-label={tx('Apagar jogo')} title={tx('Apagar jogo')}><Trash2 size={16} /></button>
+        {#if !app.relogio}<button class="botao quieto" onclick={() => jaJoguei(j)}>{tx('Já joguei')}</button>{/if}
+        <button class="botao" onclick={() => escrever(id)}>{tx('Escrever')}</button>
         {#if app.relogio?.jogo !== id}
-          <button class="botao forte" onclick={() => querJogar(j)}>{f ? 'Jogar' : 'Jogar este'}</button>
+          <button class="botao forte" onclick={() => querJogar(j)}>{f ? tx('Jogar') : tx('Jogar este')}</button>
         {/if}
       </div>
     </header>
 
     <div class="colunas">
       <section>
-        <h2>Diário</h2>
+        <h2>{tx('Diário')}</h2>
         {#each j.sessoes as s (s.id)}
           <button class="sessao" onclick={() => ir({ tipo: 'sessao', jogo: id, sessao: s.id })}>
             <span class="dia">{dataCurta(s.data)}</span>
             <span class="corpo">
               {#if s.titulo}<strong>{s.titulo}</strong>{/if}
-              {#if s.resumo}<span class="resumo">{s.resumo}</span>{:else if !s.titulo}<span class="resumo">{deixou(s) || 'Sem texto'}</span>{/if}
+              {#if s.resumo}<span class="resumo">{s.resumo}</span>{:else if !s.titulo}<span class="resumo">{deixou(s) || tx('Sem texto')}</span>{/if}
               <span class="meta num">
                 {s.minutos ? duracao(s.minutos) : ''}
                 {#if s.como_foi}<Selo valor={s.como_foi} comNome />{/if}
-                {#if s.audios}<Mic size={16} aria-label="Tem áudio" />{/if}
-                {#if s.fotos.length}<Image size={16} aria-label="Tem foto" />{/if}
+                {#if s.audios}<Mic size={16} aria-label={tx('Tem áudio')} />{/if}
+                {#if s.fotos.length}<Image size={16} aria-label={tx('Tem foto')} />{/if}
               </span>
             </span>
             {#if s.fotos[0]}<img src={anexo(s.fotos[0])} alt="" loading="lazy" />{/if}
           </button>
         {:else}
-          <p class="vazio">Cada sessão vira uma página aqui. A primeira pode ser uma linha só</p>
+          <p class="vazio">{tx('Cada sessão vira uma página aqui. A primeira pode ser uma linha só')}</p>
         {/each}
       </section>
       <aside>
         <section>
-          <h2>Para fazer</h2>
+          <h2>{tx('Para fazer')}</h2>
           <NovaTarefa jogo={id} />
           <ul>{#each abertas as t (t.arquivo + t.linha + t.bruto)}<Tarefa {t} jogo={id} />{/each}</ul>
           {#if feitas.length}
             <button class="mais" aria-expanded={verFeitas} onclick={() => (verFeitas = !verFeitas)}>
-              {verFeitas ? 'Esconder feitas' : plural(feitas.length, 'feita', 'feitas')}
+              {verFeitas ? tx('Esconder feitas') : plural(feitas.length, 'feita', 'feitas')}
             </button>
             {#if verFeitas}<ul>{#each feitas as t (t.arquivo + t.linha + t.bruto)}<Tarefa {t} jogo={id} />{/each}</ul>{/if}
           {/if}
         </section>
         <section>
-          <h2>Anotações</h2>
+          <h2>{tx('Anotações')}</h2>
           <div class="notas" {@attach notas}></div>
         </section>
       </aside>
     </div>
   </div>
 {:else}
-  <p class="sumiu vazio">Esse jogo não está mais na pasta do diário</p>
+  <p class="sumiu vazio">{tx('Esse jogo não está mais na pasta do diário')}</p>
 {/if}
 
 <style>

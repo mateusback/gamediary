@@ -5,6 +5,7 @@
     }
   ],
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     "target": "ES2024",
     "module": "ESNext",
     "moduleResolution": "bundler",

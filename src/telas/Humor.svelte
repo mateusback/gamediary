@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { tx } from '../lib/idioma'
   import { HUMORES } from '../lib/humor'
 
   let { valor, mudar }: { valor: string | null; mudar: (v: string | null) => void } = $props()
 </script>
 
-<div class="humores" role="group" aria-label="Como foi">
+<div class="humores" role="group" aria-label={tx('Como foi')}>
   {#each HUMORES as h (h.valor)}
     <button
       type="button" class={['humor', { cinza: h.matiz === null }]} style:--m={h.matiz ?? 0}

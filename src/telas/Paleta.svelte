@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tx } from '../lib/idioma'
   import { api, type Achado } from '../lib/api'
   import { app, atual, daTela, escrever, ir, jogar, jogoDaVez, jogoDe, tentar } from '../lib/estado.svelte'
   import { dataCurta } from '../lib/formato'
@@ -34,19 +35,19 @@
     const alvo = daTela() ?? atual()
     const vez = jogoDaVez()
     const acoes: Item[] = [
-      ...(vez ? [{ chave: 'a0', nome: `Jogar ${vez.nome}`, lado: 'Jogo da vez', abrir: () => jogar(vez) }] : []),
-      ...(alvo ? [{ chave: 'a1', nome: `Escrever sobre ${alvo.nome}`, lado: 'Ctrl N', abrir: () => escrever(alvo.id) }] : []),
-      { chave: 'a2', nome: 'Anotar para depois', lado: 'Ctrl Alt G', abrir: () => (app.captura = true) },
-      { chave: 'a3', nome: 'Adicionar jogo', lado: '', abrir: () => (app.ficha = 'novo') },
+      ...(vez ? [{ chave: 'a0', nome: tx('Jogar {nome}', { nome: vez.nome }), lado: tx('Jogo da vez'), abrir: () => jogar(vez) }] : []),
+      ...(alvo ? [{ chave: 'a1', nome: tx('Escrever sobre {nome}', { nome: alvo.nome }), lado: 'Ctrl N', abrir: () => escrever(alvo.id) }] : []),
+      { chave: 'a2', nome: tx('Anotar para depois'), lado: 'Ctrl Alt G', abrir: () => (app.captura = true) },
+      { chave: 'a3', nome: tx('Adicionar jogo'), lado: '', abrir: () => (app.ficha = 'novo') },
     ]
     const jogos = (app.bib?.jogos ?? []).map((j) => ({
-      chave: 'j' + j.id, nome: j.nome, lado: 'Jogo', abrir: () => ir({ tipo: 'jogo', jogo: j.id }),
+      chave: 'j' + j.id, nome: j.nome, lado: tx('Jogo'), abrir: () => ir({ tipo: 'jogo', jogo: j.id }),
     }))
     return [
       ...jogos.filter((i) => dobrar(i.nome).includes(t)).slice(0, 6),
       ...achados.map((a) => ({
         chave: `s${a.jogo}/${a.sessao}`,
-        nome: a.sessao ? a.titulo || dataCurta(a.sessao) : `Notas de ${a.titulo}`,
+        nome: a.sessao ? a.titulo || dataCurta(a.sessao) : tx('Notas de {nome}', { nome: a.titulo }),
         lado: jogoDe(a.jogo)?.nome ?? '',
         trecho: a.trecho,
         abrir: () => ir(a.sessao ? { tipo: 'sessao', jogo: a.jogo, sessao: a.sessao } : { tipo: 'jogo', jogo: a.jogo }),
@@ -69,11 +70,11 @@
   }
 </script>
 
-<dialog {@attach (d) => d.showModal()} onclose={fechar} aria-label="Buscar" onmousedown={(e) => e.target === e.currentTarget && fechar()}>
+<dialog {@attach (d) => d.showModal()} onclose={fechar} aria-label={tx('Buscar')} onmousedown={(e) => e.target === e.currentTarget && fechar()}>
   <!-- svelte-ignore a11y_autofocus -->
-  <input bind:value={termo} onkeydown={tecla} placeholder="Buscar no diário" aria-label="Buscar no diário" autofocus
+  <input bind:value={termo} onkeydown={tecla} placeholder={tx('Buscar no diário')} aria-label={tx('Buscar no diário')} autofocus
     role="combobox" aria-expanded="true" aria-controls="lista" aria-activedescendant={itens[marcado] ? `i${marcado}` : undefined} />
-  <div id="lista" role="listbox" aria-label="Resultados">
+  <div id="lista" role="listbox" aria-label={tx('Resultados')}>
     {#each itens as i, n (i.chave)}
       <button id={`i${n}`} role="option" tabindex="-1" aria-selected={n === marcado} onmousemove={() => (marcado = n)} onclick={() => usar(i)}
         {@attach (el) => { if (n === marcado) el.scrollIntoView({ block: 'nearest' }) }}>
@@ -81,7 +82,7 @@
         {#if i.trecho}<em>{i.trecho}</em>{/if}
       </button>
     {:else}
-      <p class="meta">Nada com esse texto</p>
+      <p class="meta">{tx('Nada com esse texto')}</p>
     {/each}
   </div>
 </dialog>

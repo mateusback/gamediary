@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { tx } from '../lib/idioma'
   import ImagePlus from '@lucide/svelte/icons/image-plus'
   import X from '@lucide/svelte/icons/x'
   import { api } from '../lib/api'
   import { app, avisar, recarregar, tentar } from '../lib/estado.svelte'
 
   let {
-    jogo = $bindable(null), escolher = false, foco = false, dica = 'O que você quer fazer nesse jogo', pronto,
+    jogo = $bindable(null), escolher = false, foco = false, dica = tx('O que você quer fazer nesse jogo'), pronto,
   }: { jogo?: string | null; escolher?: boolean; foco?: boolean; dica?: string; pronto?: () => void } = $props()
 
   let texto = $state('')
@@ -32,7 +33,7 @@
     imagem = null
     if (escolher) {
       const n = app.bib?.jogos.find((j) => j.id === jogo)?.nome
-      avisar(n ? `Anotado em ${n}` : 'Anotado na caixa de entrada')
+      avisar(n ? tx('Anotado em {nome}', { nome: n }) : tx('Anotado na caixa de entrada'))
     }
     await recarregar()
     pronto?.()
@@ -47,7 +48,7 @@
   <div class="entrada">
     <!-- svelte-ignore a11y_autofocus -->
     <input class="texto" bind:value={texto} onpaste={colar} placeholder={dica} aria-label={dica} autofocus={foco} />
-    <button type="button" class="icone" onclick={() => seletor.click()} aria-label="Juntar uma imagem" title="Juntar uma imagem, ou cole com Ctrl V">
+    <button type="button" class="icone" onclick={() => seletor.click()} aria-label={tx('Juntar uma imagem')} title={tx('Juntar uma imagem, ou cole com Ctrl V')}>
       <ImagePlus size={16} />
     </button>
   </div>
@@ -55,17 +56,17 @@
     onchange={(e) => { imagem = e.currentTarget.files?.[0] ?? null; e.currentTarget.value = '' }} />
   {#if imagem}
     <div class="previa">
-      <img src={previa} alt="Imagem que vai junto" />
-      <button type="button" class="icone" onclick={() => (imagem = null)} aria-label="Tirar a imagem"><X size={16} /></button>
+      <img src={previa} alt={tx('Imagem que vai junto')} />
+      <button type="button" class="icone" onclick={() => (imagem = null)} aria-label={tx('Tirar a imagem')}><X size={16} /></button>
     </div>
   {/if}
   {#if escolher}
     <div class="pe">
-      <select class="campo" bind:value={jogo} aria-label="Jogo">
-        <option value={null}>Caixa de entrada</option>
+      <select class="campo" bind:value={jogo} aria-label={tx('Jogo')}>
+        <option value={null}>{tx('Caixa de entrada')}</option>
         {#each app.bib?.jogos ?? [] as j (j.id)}<option value={j.id}>{j.nome}</option>{/each}
       </select>
-      <button class="botao forte" disabled={salvando || (!texto.trim() && !imagem)}>Anotar</button>
+      <button class="botao forte" disabled={salvando || (!texto.trim() && !imagem)}>{tx('Anotar')}</button>
     </div>
   {/if}
 </form>

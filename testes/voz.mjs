@@ -28,7 +28,7 @@ const proc = spawn(exe, {
     GAMEDIARY_STEAM: join(base, 'steam'),
     GAMEDIARY_MODELOS: modelos ?? join(base, 'modelos'),
     WEBVIEW2_USER_DATA_FOLDER: join(base, 'wv'),
-    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${porta} --use-fake-device-for-media-stream --use-fake-ui-for-media-stream --use-file-for-fake-audio-capture=${fala}`,
+    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${porta} --lang=pt-BR --use-fake-device-for-media-stream --use-fake-ui-for-media-stream --use-file-for-fake-audio-capture=${fala}`,
   },
   stdio: 'inherit',
 })

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tx } from '../lib/idioma'
   import { onMount } from 'svelte'
   import { api } from '../lib/api'
   import { dataHora, diaISO } from '../lib/formato'
@@ -39,7 +40,7 @@
       if (acabou) return
       textos.delete(nome)
       if (t) folha.por(nome, t)
-      else avisar('Não ouvi nenhuma fala nesse áudio')
+      else avisar(tx('Não ouvi nenhuma fala nesse áudio'))
     })
   }
   onMount(() =>
@@ -75,7 +76,7 @@
     cancelarSessao()
     await ir(abrir ? { tipo: 'sessao', jogo: r.jogo, sessao } : { tipo: 'continuar' })
     const f = foco()
-    avisar(f?.jogo === r.jogo ? `Sessão ${f.feitas} de ${f.meta} guardada` : 'Sessão guardada')
+    avisar(f?.jogo === r.jogo ? tx('Sessão {n} de {total} guardada', { n: f.feitas, total: f.meta }) : tx('Sessão guardada'))
   }
   async function descartar() {
     if (!(await tentar(() => folha.terminar()))) return
@@ -93,20 +94,20 @@
 <form onsubmit={(e) => { e.preventDefault(); void salvar(false) }}>
   <header>
     <h1>{j?.nome ?? r.jogo}</h1>
-    <label class="min"><input class="campo" type="number" min="1" max="6000" bind:value={minutos} aria-label="Minutos jogados" />min</label>
+    <label class="min"><input class="campo" type="number" min="1" max="6000" bind:value={minutos} aria-label={tx('Minutos jogados')} />min</label>
   </header>
 
   {#if d.data !== undefined}
-    <label class="quando">Quando foi
+    <label class="quando">{tx('Quando foi')}
       <input class="campo" type="datetime-local" bind:value={d.data} max={`${diaISO(new Date())}T23:59`} />
     </label>
   {/if}
 
   {#if r.objetivo}
     <fieldset>
-      <legend>Você ia: {r.objetivo}</legend>
+      <legend>{tx('Você ia: {objetivo}', { objetivo: r.objetivo })}</legend>
       <div class="chips">
-        {#each [['sim', 'Consegui'], ['em parte', 'Em parte'], ['não', 'Não deu']] as [v, n]}
+        {#each [['sim', tx('Consegui')], ['em parte', tx('Em parte')], ['não', tx('Não deu')]] as [v, n]}
           <label><input type="radio" name="cumprido" value={v} bind:group={d.cumprido} />{n}</label>
         {/each}
       </div>
@@ -114,19 +115,19 @@
   {/if}
 
   <div class="bloco">
-    <h2>O que aconteceu</h2>
-    <Folha bind:this={folha} {inicial} rotulo="O que aconteceu" dica="Uma linha já serve, ou conte em áudio" focar {falar}
+    <h2>{tx('O que aconteceu')}</h2>
+    <Folha bind:this={folha} {inicial} rotulo={tx('O que aconteceu')} dica={tx('Uma linha já serve, ou conte em áudio')} focar {falar}
       mudou={(t) => (d.texto = t)} guardar={() => void salvar(false)} />
   </div>
 
   <div class="bloco">
-    <h2>Como foi</h2>
+    <h2>{tx('Como foi')}</h2>
     <Humor valor={d.como_foi ?? null} mudar={(v) => (d.como_foi = v)} />
   </div>
 
   <div class="bloco">
-    <label for="proximo">Por onde você começa da próxima vez</label>
-    <input id="proximo" class="campo grande" bind:value={d.proximo} placeholder={d.cumprido !== 'sim' && r.objetivo ? r.objetivo : 'O primeiro passo, bem pequeno'} />
+    <label for="proximo">{tx('Por onde você começa da próxima vez')}</label>
+    <input id="proximo" class="campo grande" bind:value={d.proximo} placeholder={d.cumprido !== 'sim' && r.objetivo ? r.objetivo : tx('O primeiro passo, bem pequeno')} />
     {#if sugestoes.length}
       <div class="sugestoes">
         {#each sugestoes as t (t.arquivo + t.linha)}<button type="button" onclick={() => (d.proximo = t.texto)}>{t.texto}</button>{/each}
@@ -135,9 +136,9 @@
   </div>
 
   <footer>
-    <button class="botao forte" disabled={salvando}>Guardar sessão</button>
-    <button type="button" class="botao quieto" disabled={salvando} onclick={() => salvar(true)}>Guardar e escrever mais</button>
-    <button type="button" class="botao quieto descartar" onclick={descartar}>{d.data === undefined ? 'Não contar esta' : 'Cancelar'}</button>
+    <button class="botao forte" disabled={salvando}>{tx('Guardar sessão')}</button>
+    <button type="button" class="botao quieto" disabled={salvando} onclick={() => salvar(true)}>{tx('Guardar e escrever mais')}</button>
+    <button type="button" class="botao quieto descartar" onclick={descartar}>{d.data === undefined ? tx('Não contar esta') : tx('Cancelar')}</button>
   </footer>
 </form>
 

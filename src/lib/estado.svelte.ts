@@ -1,3 +1,4 @@
+import { tx } from './idioma'
 import { convertFileSrc } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { dataHora, noPC } from './formato'
@@ -265,7 +266,7 @@ export function descartarSessao() {
   const r = app.relogio
   if (!r) return
   cancelarSessao()
-  avisar('Sessão descartada', false, () => {
+  avisar(tx('Sessão descartada'), false, () => {
     if (app.relogio) return
     guardarRelogio(r)
     app.tela = { tipo: 'continuar' }
@@ -311,9 +312,9 @@ async function comecarSozinho(j: Jogo) {
 async function lembrarDaVez(j: Jogo, outro: string) {
   const f = foco()!
   const falta = Math.max(0, f.meta - f.feitas)
-  const texto = j.proximo ? `Seu próximo passo lá: ${j.proximo}` : `Faltam ${falta} do combinado`
-  avisar(`Você abriu ${outro}. O jogo da vez é ${j.nome}`)
-  await api.notificar(`O jogo da vez é ${j.nome}`, texto).catch(() => {})
+  const texto = j.proximo ? tx('Seu próximo passo lá: {passo}', { passo: j.proximo }) : tx('Faltam {n} do combinado', { n: falta })
+  avisar(tx('Você abriu {outro}. O jogo da vez é {nome}', { outro, nome: j.nome }))
+  await api.notificar(tx('O jogo da vez é {nome}', { nome: j.nome }), texto).catch(() => {})
 }
 
 /** A Steam avisou que o jogo aberto mudou (zero: nenhum). */
@@ -378,9 +379,9 @@ export function pulsar() {
   if (app.agora - r.visto > 30_000) mexer({ visto: app.agora })
   if (r.alvo && !r.avisou && jogado(r) >= r.alvo * 60_000) {
     mexer({ avisou: true })
-    const nome = jogoDe(r.jogo)?.nome ?? 'jogo'
+    const nome = jogoDe(r.jogo)?.nome ?? tx('jogo')
     void api
-      .notificar(`Deu o tempo de ${nome}`, 'Ache um bom ponto de parada e volte para anotar')
+      .notificar(tx('Deu o tempo de {nome}', { nome }), tx('Ache um bom ponto de parada e volte para anotar'))
       .catch(() => {})
   }
 }
@@ -398,5 +399,5 @@ export async function abrirJogoPorNome(nome: string) {
   const n = nome.toLowerCase()
   const j = app.bib?.jogos.find((x) => x.nome.toLowerCase() === n || x.id.toLowerCase() === n)
   if (j) await ir({ tipo: 'jogo', jogo: j.id })
-  else avisar(`Não achei um jogo chamado ${nome}`, true)
+  else avisar(tx('Não achei um jogo chamado {nome}', { nome }), true)
 }

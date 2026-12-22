@@ -1,6 +1,7 @@
 //! Busca de capas na loja da Steam. Só roda quando a pessoa pede.
 
 use crate::cofre::Res;
+use crate::idioma::tx;
 use serde::Serialize;
 use serde_json::Value;
 use std::time::Duration;
@@ -30,8 +31,8 @@ pub fn buscar(termo: &str) -> Res<Vec<JogoSteam>> {
         agente()
             .get("https://store.steampowered.com/api/storesearch/")
             .query("term", termo)
-            .query("cc", "br")
-            .query("l", "brazilian"),
+            .query("cc", tx("br", "us"))
+            .query("l", tx("brazilian", "english")),
     )?;
     Ok(v["items"]
         .as_array()

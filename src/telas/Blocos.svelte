@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tx } from '../lib/idioma'
   let { feitas, meta }: { feitas: number; meta: number } = $props()
 </script>
 
@@ -6,7 +7,7 @@
   <span class="fila" aria-hidden="true">
     {#each { length: meta } as _, i}<i class={{ cheio: i < feitas }}></i>{/each}
   </span>
-  <span class="num">{Math.min(feitas, meta)} de {meta} sessões</span>
+  <span class="num">{tx('{n} de {total} sessões', { n: Math.min(feitas, meta), total: meta })}</span>
 </span>
 
 <style>

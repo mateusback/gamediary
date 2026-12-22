@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tx } from '../lib/idioma'
   import { onMount } from 'svelte'
   import type { Gravacao } from '../lib/audio'
   import { app } from '../lib/estado.svelte'
@@ -32,8 +33,8 @@
       }
       const calado = Date.now() - ultimo
       aviso = !ouviu && calado > 3000
-        ? `Não estou ouvindo nada${gravacao.microfone ? ` em ${gravacao.microfone}` : ''}. Veja se o microfone está mudo`
-        : ouviu && calado > 10_000 ? 'Sem som há um tempo. Se você está falando, veja o microfone' : ''
+        ? (gravacao.microfone ? tx('Não estou ouvindo nada em {mic}. Veja se o microfone está mudo', { mic: gravacao.microfone }) : tx('Não estou ouvindo nada. Veja se o microfone está mudo'))
+        : ouviu && calado > 10_000 ? tx('Sem som há um tempo. Se você está falando, veja o microfone') : ''
       const { clientWidth: w, clientHeight: h } = tela
       const d = devicePixelRatio
       if (tela.width !== Math.round(w * d) || tela.height !== Math.round(h * d)) {
@@ -61,7 +62,7 @@
 <div class="onda">
   <div class="linha">
     <canvas class={{ calado: aviso }} bind:this={tela} aria-hidden="true"></canvas>
-    <span class="num">Gravando {Math.floor(seg / 60)}:{String(seg % 60).padStart(2, '0')}</span>
+    <span class="num">{tx('Gravando {tempo}', { tempo: `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}` })}</span>
   </div>
   <p class="meta" role="status">{aviso}</p>
 </div>

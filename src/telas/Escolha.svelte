@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tx } from '../lib/idioma'
   import ArrowLeft from '@lucide/svelte/icons/arrow-left'
   import Shuffle from '@lucide/svelte/icons/shuffle'
   import { api } from '../lib/api'
@@ -66,10 +67,10 @@
   const vivas = $derived(tipos.reduce((a, l) => a + l.length, 0))
 
   function razao(o: Opcao) {
-    if (o.dias === Infinity) return 'Nunca aberto'
+    if (o.dias === Infinity) return tx('Nunca aberto')
     const quando = faz(diaISO(new Date(Date.now() - o.dias * DIA)))
-    if (o.minutos < 30) return `Só uma olhada, ${quando}`
-    return `${duracao(o.minutos)} jogadas, ${quando}`
+    if (o.minutos < 30) return tx('Só uma olhada, {quando}', { quando })
+    return tx('{tempo} jogadas, {quando}', { tempo: duracao(o.minutos), quando })
   }
 
   let termo = $state('')
@@ -120,7 +121,7 @@
 
 {#if escolhida}
   <form class="combinado" onsubmit={combinar} style:--h={escolhida.cor}>
-    <button type="button" class="botao quieto volta" onclick={voltar}><ArrowLeft size={16} />Ver outros</button>
+    <button type="button" class="botao quieto volta" onclick={voltar}><ArrowLeft size={16} />{tx('Ver outros')}</button>
     <div class="lado">
       <div class="capa">
         <b>{escolhida.nome}</b>
@@ -129,24 +130,24 @@
       <div class="campos">
         <h1>{escolhida.nome}</h1>
         <fieldset>
-          <legend>Por quantas sessões</legend>
+          <legend>{tx('Por quantas sessões')}</legend>
           <div class="chips">
             {#each [3, 5, 10] as n}<label><input type="radio" name="meta" value={n} bind:group={meta} />{n}</label>{/each}
           </div>
-          <p class="meta">Depois delas você decide se continua. Parar também vale</p>
+          <p class="meta">{tx('Depois delas você decide se continua. Parar também vale')}</p>
         </fieldset>
-        <label class="passo">Por onde você começa
-          <input class="campo" bind:value={passo} placeholder="Uma coisa pequena, como passar da primeira área" />
+        <label class="passo">{tx('Por onde você começa')}
+          <input class="campo" bind:value={passo} placeholder={tx('Uma coisa pequena, como passar da primeira área')} />
         </label>
-        <button class="botao forte" disabled={salvando}>{salvando ? 'Preparando' : 'Vai ser esse'}</button>
+        <button class="botao forte" disabled={salvando}>{salvando ? tx('Preparando') : tx('Vai ser esse')}</button>
       </div>
     </div>
   </form>
 {:else}
   <div class="escolha">
-    <h1>Um jogo por vez</h1>
+    <h1>{tx('Um jogo por vez')}</h1>
     {#if vivas}
-      <p class="sub">Escolha um para as próximas sessões. Os outros ficam guardados e não vão a lugar nenhum</p>
+      <p class="sub">{tx('Escolha um para as próximas sessões. Os outros ficam guardados e não vão a lugar nenhum')}</p>
       <div class="tres">
         {#each tres as o (o.chave)}
           <button style:--h={o.cor} onclick={() => pegar(o)}>
@@ -160,22 +161,22 @@
         {/each}
       </div>
       <div class="pe">
-        {#if vivas > 3}<button class="botao" onclick={() => volta++}><Shuffle size={16} />Outros três</button>{/if}
-        <input class="campo" bind:value={termo} placeholder="Já sei qual é" aria-label="Procurar pelo nome" />
-        <button class="botao quieto" onclick={() => (app.ficha = 'novo')}>É de console</button>
+        {#if vivas > 3}<button class="botao" onclick={() => volta++}><Shuffle size={16} />{tx('Outros três')}</button>{/if}
+        <input class="campo" bind:value={termo} placeholder={tx('Já sei qual é')} aria-label={tx('Procurar pelo nome')} />
+        <button class="botao quieto" onclick={() => (app.ficha = 'novo')}>{tx('É de console')}</button>
       </div>
       {#if termo.trim()}
         <ul>
           {#each achadas as o (o.chave)}
             <li><button onclick={() => pegar(o)}>{o.nome}<small class="meta">{razao(o)}</small></button></li>
-          {:else}<li class="meta">Nenhum jogo instalado com esse nome</li>{/each}
+          {:else}<li class="meta">{tx('Nenhum jogo instalado com esse nome')}</li>{/each}
         </ul>
       {:else if volta >= 3}
-        <p class="meta">Ainda em dúvida? Qualquer um serve, são só 3 sessões</p>
+        <p class="meta">{tx('Ainda em dúvida? Qualquer um serve, são só 3 sessões')}</p>
       {/if}
     {:else}
-      <p class="sub">Não encontrei jogos instalados pela Steam neste PC. Adicione o que você quer jogar</p>
-      <button class="botao forte" onclick={() => (app.ficha = 'novo')}>Adicionar jogo</button>
+      <p class="sub">{tx('Não encontrei jogos instalados pela Steam neste PC. Adicione o que você quer jogar')}</p>
+      <button class="botao forte" onclick={() => (app.ficha = 'novo')}>{tx('Adicionar jogo')}</button>
     {/if}
   </div>
 {/if}

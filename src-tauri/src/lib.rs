@@ -1,5 +1,6 @@
 mod bandeja;
 mod cofre;
+mod idioma;
 mod link;
 mod programas;
 mod steam;
@@ -384,6 +385,12 @@ fn mudar_com_windows(app: AppHandle, sim: bool) -> Res<()> {
     bandeja::mudar_inicio(&app, sim).map_err(|e| format!("Não consegui mudar o início com o Windows: {e}"))
 }
 
+#[tauri::command(async)]
+fn mudar_idioma(app: AppHandle, ingles: bool) {
+    idioma::mudar(ingles);
+    bandeja::traduzir(&app);
+}
+
 #[tauri::command]
 fn sair(app: AppHandle) {
     app.exit(0);
@@ -504,7 +511,7 @@ pub fn run() {
             buscar, salvar_anexo, steam_buscar, steam_artes, cor_do_anexo, abrir_pasta,
             jogar_steam, trocar_pasta, focar, definir_proximo, terminar_sessao, steam_instalados,
             steam_rodando, notificar, chamar, voz_pronta, voz_baixar, transcrever, juntar_fala,
-            jogando, procurar_atualizacao, atualizar, esconder, sair,
+            jogando, procurar_atualizacao, atualizar, esconder, sair, mudar_idioma,
             com_windows, mudar_com_windows, buscar_previa, previas_guardadas, esquecer_previa,
             vigiar_programas, programas_abertos, xbox_buscar, xbox_artes
         ])

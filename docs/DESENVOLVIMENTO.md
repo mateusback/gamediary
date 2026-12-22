@@ -51,6 +51,14 @@ Um overlay local pode carregar esse arquivo como script. `quando` é renovado a 
 - `src/lib/editor.ts`: editor de Markdown ao vivo
 - `src/lib/blocos.ts`: a nota como folha, em que foto, áudio e texto trocam de lugar
 - `src/telas/`: as telas
+- `src/lib/ingles.ts` e `src/lib/idioma.ts`: a interface em inglês
+
+## Idiomas
+
+As frases ficam em português no código, dentro de `tx('...')`, e a tradução em `src/lib/ingles.ts`. Frase sem tradução não passa no `npm run check`.
+Erro novo no Rust entra em `ERROS`, no mesmo arquivo; o teste de idioma cobra.
+O app segue o idioma do Windows até a pessoa escolher no botão ao lado do logo.
+Nomes de arquivo, pasta e valores do cabeçalho das notas (`status`, `como_foi`) ficam em português nos dois idiomas, para o mesmo diário servir em ambos.
 
 ## Testar
 
@@ -62,6 +70,7 @@ Um overlay local pode carregar esse arquivo como script. `quando` é renovado a 
     node testes/calendario.mjs <target>/debug/gamediary.exe
     node testes/links.mjs <target>/debug/gamediary.exe
     node testes/programas.mjs <target>/debug/gamediary.exe
+    node testes/idioma.mjs <target>/debug/gamediary.exe
     node testes/voz.mjs <target>/debug/gamediary.exe
 
 Os que recebem o executável usam o app de verdade num diário temporário e com uma Steam de mentira. Antes, gere com `npx tauri build --debug --no-bundle`.

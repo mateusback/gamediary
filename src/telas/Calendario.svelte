@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { LOCAL, tx } from '../lib/idioma'
   import { tick } from 'svelte'
   import ChevronLeft from '@lucide/svelte/icons/chevron-left'
   import ChevronRight from '@lucide/svelte/icons/chevron-right'
@@ -12,12 +13,12 @@
 
   interface Pagina { j: Jogo; s: Sessao }
 
-  const SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
+  const SEMANA = [tx('domingo'), tx('segunda'), tx('terça'), tx('quarta'), tx('quinta'), tx('sexta'), tx('sábado')]
   const data = (iso: string) => {
     const [a, m, d] = iso.split('-').map(Number)
     return new Date(a, m - 1, d || 1)
   }
-  const nomeMes = (iso: string) => data(iso).toLocaleDateString('pt-BR', { month: 'long' })
+  const nomeMes = (iso: string) => data(iso).toLocaleDateString(LOCAL, { month: 'long' })
 
   // Mais recentes primeiro. Data que não é data fica só na página do jogo.
   const paginas = $derived(
@@ -55,15 +56,15 @@
     // Num dia de várias sessões vale o último sentimento.
     const humor = l.find((p) => humorDe(p.s.como_foi))?.s.como_foi ?? null
     const oque = jogadas.length
-      ? `${plural(jogadas.length, 'sessão', 'sessões')}, ${jogos.map((j) => j.nome).join(' e ')}`
-      : l.length ? 'só escrita' : 'nenhuma sessão'
-    return { paginas: l.length, sessoes: jogadas.length, jogos, humor, rotulo: [`${Number(iso.slice(8))} de ${nomeMes(iso)}`, oque, humorDe(humor)?.nome.toLowerCase()].filter(Boolean).join(', ') }
+      ? `${plural(jogadas.length, 'sessão', 'sessões')}, ${jogos.map((j) => j.nome).join(` ${tx('e')} `)}`
+      : l.length ? tx('só escrita') : tx('nenhuma sessão')
+    return { paginas: l.length, sessoes: jogadas.length, jogos, humor, rotulo: [tx('{d} de {mes}', { d: Number(iso.slice(8)), mes: nomeMes(iso) }), oque, humorDe(humor)?.nome.toLowerCase()].filter(Boolean).join(', ') }
   }
 
   const lista = $derived(dia ? (porDia.get(dia) ?? []) : paginas.filter((p) => p.s.data.startsWith(mes)))
   const soma = $derived.by(() => {
     const l = lista.filter((p) => joguei(p.s))
-    if (!l.length) return lista.length ? 'Só escrita' : 'Nenhuma sessão'
+    if (!l.length) return lista.length ? tx('Só escrita') : tx('Nenhuma sessão')
     return `${plural(l.length, 'sessão', 'sessões')}, ${duracao(l.reduce((t, p) => t + p.s.minutos, 0))}`
   })
 
@@ -124,9 +125,9 @@
 <div class="pagina">
   <header>
     <h1 aria-live="polite">{nomeMes(mes)}{mes.slice(0, 4) === hoje.slice(0, 4) ? '' : ` ${mes.slice(0, 4)}`}</h1>
-    {#if app.mes}<button class="botao quieto" onclick={() => mudarMes(hoje.slice(0, 7))}>Hoje</button>{/if}
-    <button class="icone" onclick={() => andar(-1)} disabled={mes <= primeiro} aria-label="Mês anterior" title="Mês anterior"><ChevronLeft size={20} /></button>
-    <button class="icone" onclick={() => andar(1)} disabled={mes >= ultimo} aria-label="Próximo mês" title="Próximo mês"><ChevronRight size={20} /></button>
+    {#if app.mes}<button class="botao quieto" onclick={() => mudarMes(hoje.slice(0, 7))}>{tx('Hoje')}</button>{/if}
+    <button class="icone" onclick={() => andar(-1)} disabled={mes <= primeiro} aria-label={tx('Mês anterior')} title={tx('Mês anterior')}><ChevronLeft size={20} /></button>
+    <button class="icone" onclick={() => andar(1)} disabled={mes >= ultimo} aria-label={tx('Próximo mês')} title={tx('Próximo mês')}><ChevronRight size={20} /></button>
   </header>
 
   <div class="colunas">
@@ -161,10 +162,10 @@
       {/each}
     </div>
 
-    <section class="lista" bind:this={elLista} aria-label="Sessões">
+    <section class="lista" bind:this={elLista} aria-label={tx('Sessões')}>
       <h2 class="num">
         {dia ? `${dataCurta(dia)}, ${soma.toLowerCase()}` : soma}
-        {#if dia}<button class="icone" onclick={() => (dia = null)} aria-label="Ver o mês todo" title="Ver o mês todo"><X size={16} /></button>{/if}
+        {#if dia}<button class="icone" onclick={() => (dia = null)} aria-label={tx('Ver o mês todo')} title={tx('Ver o mês todo')}><X size={16} /></button>{/if}
       </h2>
       {#each lista as p (p.j.id + '/' + p.s.id)}
         {const nome = $derived(p.s.titulo || p.s.resumo)}
@@ -172,7 +173,7 @@
           <span class="quadro">{@render arte(p.j)}</span>
           <span class="textos">
             <span>{nome || p.j.nome}</span>
-            <span class="meta num">{[nome && p.j.nome, !dia && dataCurta(p.s.data), joguei(p.s) ? duracao(p.s.minutos) : 'só escrita'].filter(Boolean).join(', ')}</span>
+            <span class="meta num">{[nome && p.j.nome, !dia && dataCurta(p.s.data), joguei(p.s) ? duracao(p.s.minutos) : tx('só escrita')].filter(Boolean).join(', ')}</span>
           </span>
           {#if p.s.como_foi}<Selo valor={p.s.como_foi} />{/if}
         </button>
