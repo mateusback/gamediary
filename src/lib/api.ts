@@ -107,6 +107,13 @@ export interface Janela {
   programa: string
   titulo: string
 }
+/** Um monitor ligado agora. */
+export interface TelaPC {
+  id: string
+  largura: number
+  altura: number
+  principal: boolean
+}
 export interface Previa {
   url: string
   titulo: string
@@ -155,6 +162,8 @@ export const api = {
   juntarNoFim: (jogo: string, sessao: string, texto: string) => invoke<void>('juntar_no_fim', { jogo, sessao, texto }),
   mudarAtalho: (qual: Qual, atalho: string) => invoke<void>('mudar_atalho', { qual, atalho }),
   momentoTirar: () => invoke<void>('momento_tirar'),
+  momentoTelas: () => invoke<TelaPC[]>('momento_telas'),
+  momentoMudarTela: (id: string) => invoke<void>('momento_mudar_tela', { id }),
   momentoPreparar: () => invoke<void>('momento_preparar'),
   momentoQuadro: () => invoke<ArrayBuffer>('momento_quadro'),
   momentoFoto: () => invoke<string>('momento_foto'),

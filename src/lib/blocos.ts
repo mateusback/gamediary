@@ -255,6 +255,16 @@ export function tirarLinha(v: EditorView, pos: number) {
   v.focus()
 }
 
+/** Troca o arquivo de uma foto sem mexer no resto da marca. Se ela aparece mais de uma vez, vale a mais perto de `pos`. */
+export function trocarAnexo(v: EditorView, velho: string, novo: string, pos: number) {
+  const achados = [...v.state.doc.toString().matchAll(/!\[\[([^\]|]+)(?=[\]|])/g)].filter((m) => m[1].trim() === velho)
+  const m = achados.sort((a, b) => Math.abs(a.index - pos) - Math.abs(b.index - pos))[0]
+  if (!m) return false
+  const from = m.index + 3
+  v.dispatch({ changes: { from, to: from + m[1].length, insert: novo }, annotations: so })
+  return true
+}
+
 /** Apagar junto da foto primeiro a seleciona; só a segunda vez tira. */
 const apagar = (tras: boolean) => (v: EditorView) => {
   const { doc, selection } = v.state

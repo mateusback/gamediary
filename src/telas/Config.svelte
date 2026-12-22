@@ -2,13 +2,20 @@
   import { idioma, tx } from '../lib/idioma'
   import { getVersion } from '@tauri-apps/api/app'
   import { open } from '@tauri-apps/plugin-dialog'
-  import { api } from '../lib/api'
+  import { api, type TelaPC } from '../lib/api'
   import {
-    app, gravarPendentes, mudarIdioma, mudarTema, mudarVigia, nomeDaChave, recarregar, tentar, voltarAPerguntar,
+    app, gravarPendentes, mudarIdioma, mudarTelaPrint, mudarTema, mudarVigia, nomeDaChave, recarregar, tentar, voltarAPerguntar,
   } from '../lib/estado.svelte'
   import Atalho from './Atalho.svelte'
 
   const TEMAS = [['auto', tx('Do Windows')], ['claro', tx('Claro')], ['escuro', tx('Escuro')]] as const
+
+  let telas = $state<TelaPC[] | null>(null)
+  const lerTelas = () => tentar(async () => { telas = await api.momentoTelas() })
+  void lerTelas()
+  const sumiu = $derived(!!telas && !!app.telaPrint && !telas.some((t) => t.id === app.telaPrint))
+  const nomeTela = (t: TelaPC, n: number) =>
+    [tx('Tela {n}', { n: n + 1 }), `${t.largura} × ${t.altura}`, t.principal && tx('principal')].filter(Boolean).join(' · ')
 
   let escolhido = $state<string>(idioma)
   async function trocarIdioma() {
@@ -23,6 +30,9 @@
   }
 </script>
 
+<!-- Um monitor pode ser ligado com esta página aberta. -->
+<svelte:window onfocus={lerTelas} />
+
 <div class="pagina">
   <h1>{tx('Configurações')}</h1>
 
@@ -30,6 +40,23 @@
     <h2 id="c-atalhos">{tx('Atalhos')}</h2>
     <p class="meta">{tx('Funcionam em qualquer lugar do Windows, com o jogo aberto. Clique nas teclas para trocar')}</p>
     <Atalho qual="print" nome={tx('Print com a sua voz')} dica={tx('Aperte no meio do jogo, fale, e aperte de novo para guardar no diário')} />
+    {#if telas}
+      <div class="opcao">
+        <div>
+          <label for="c-tela">{tx('Tela do print')}</label>
+          <p id="d-tela" class="meta">
+            {#if sumiu}{tx('Não achei a tela escolhida. Enquanto isso, uso a do jogo')}
+            {:else if app.telaPrint}{tx('Sai sempre desta tela. A contagem é da esquerda para a direita')}
+            {:else}{tx('Sai da tela em que o jogo estiver')}{/if}
+          </p>
+        </div>
+        <select id="c-tela" class="campo tela" aria-describedby="d-tela" value={app.telaPrint} onchange={(e) => mudarTelaPrint(e.currentTarget.value)}>
+          <option value="">{tx('A tela do jogo')}</option>
+          {#each telas as t, n (t.id)}<option value={t.id}>{nomeTela(t, n)}</option>{/each}
+          {#if sumiu}<option value={app.telaPrint}>{tx('Tela desligada')}</option>{/if}
+        </select>
+      </div>
+    {/if}
     <button class="experimentar" onclick={() => tentar(api.momentoTirar)}>{tx('Experimentar')}</button>
     <Atalho qual="anotar" nome={tx('Anotar rápido')} dica={tx('Abre o Gamediary para uma dica, um link ou uma ideia')} />
   </section>
@@ -96,6 +123,7 @@
   label.opcao { cursor: pointer; }
   .experimentar { font-size: 14px; line-height: 20px; color: var(--suave); text-decoration: underline; text-underline-offset: 3px; }
   .experimentar:hover { color: var(--texto); }
+  .tela { width: auto; max-width: 50%; }
   .caminho { overflow-wrap: anywhere; }
   .versao { margin-top: 20px; }
 </style>

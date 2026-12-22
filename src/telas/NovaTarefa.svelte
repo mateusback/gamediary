@@ -11,7 +11,6 @@
 
   let texto = $state('')
   let imagem = $state<File | null>(null)
-  let salvando = $state(false)
   let seletor: HTMLInputElement
   const previa = $derived(imagem ? URL.createObjectURL(imagem) : '')
   $effect(() => {
@@ -21,22 +20,26 @@
 
   async function salvar(e?: Event) {
     e?.preventDefault()
-    if (salvando || (!texto.trim() && !imagem)) return
-    salvando = true
-    const deu = await tentar(async () => {
-      const a = imagem ? await api.salvarAnexo(imagem, imagem.name) : null
-      await api.novaTarefa(jogo, texto, a)
-    })
-    salvando = false
-    if (!deu) return
+    if (!texto.trim() && !imagem) return
+    // O campo já fica livre: o que for digitado durante a gravação é outra nota.
+    const [t, i] = [texto, imagem]
     texto = ''
     imagem = null
+    const deu = await tentar(async () => {
+      const a = i ? await api.salvarAnexo(i, i.name) : null
+      await api.novaTarefa(jogo, t, a)
+    })
+    if (!deu) {
+      texto = [t, texto].filter(Boolean).join(' ')
+      imagem ??= i
+      return
+    }
     if (escolher) {
       const n = app.bib?.jogos.find((j) => j.id === jogo)?.nome
       avisar(n ? tx('Anotado em {nome}', { nome: n }) : tx('Anotado na caixa de entrada'))
     }
     await recarregar()
-    pronto?.()
+    if (!texto.trim() && !imagem) pronto?.()
   }
   function colar(e: ClipboardEvent) {
     const f = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'))
@@ -66,7 +69,7 @@
         <option value={null}>{tx('Caixa de entrada')}</option>
         {#each app.bib?.jogos ?? [] as j (j.id)}<option value={j.id}>{j.nome}</option>{/each}
       </select>
-      <button class="botao forte" disabled={salvando || (!texto.trim() && !imagem)}>{tx('Anotar')}</button>
+      <button class="botao forte" disabled={!texto.trim() && !imagem}>{tx('Anotar')}</button>
     </div>
   {/if}
 </form>

@@ -69,6 +69,7 @@ const PAUSADAS = 'gamediary.pausadas'
 const NUNCA = 'gamediary.nunca'
 const ALVO = 'gamediary.alvo'
 const VIGIAR = 'gamediary.vigiar'
+const TELA_PRINT = 'gamediary.telaPrint'
 function ler<T>(chave: string, padrao: T): T {
   try {
     return JSON.parse(localStorage.getItem(chave) ?? 'null') ?? padrao
@@ -94,6 +95,8 @@ export const app = $state({
   mes: null as string | null,
   aviso: null as { texto: string; erro: boolean; desfazer?: () => void } | null,
   captura: false,
+  /** A foto sendo riscada, e o que fazer com a versão nova. */
+  riscar: null as { nome: string; trocar: (novo: string) => void } | null,
   paleta: false,
   /** 'novo' ou o id do jogo em edição. */
   ficha: null as string | null,
@@ -114,6 +117,8 @@ export const app = $state({
   comWindows: false,
   /** Os atalhos, e por que algum não está valendo. */
   atalhos: { print: { atalho: lerAtalho('print'), erro: '' }, anotar: { atalho: lerAtalho('anotar'), erro: '' } } as Record<Qual, { atalho: string; erro: string }>,
+  /** O monitor do print; vazio é o monitor em que o jogo está. */
+  telaPrint: localStorage.getItem(TELA_PRINT) ?? '',
   /** Jogos sobre os quais o app não pergunta mais. */
   nunca: ler<string[]>(NUNCA, []),
   voz: { pronta: false, baixando: null as number | null, fila: 0 },
@@ -143,6 +148,12 @@ export async function mudarAtalho(qual: Qual, atalho: string) {
     // O novo não serviu: continua valendo o que já funcionava.
     if (antes !== atalho) await api.mudarAtalho(qual, antes).catch(() => {})
   }
+}
+
+export async function mudarTelaPrint(id: string) {
+  if (!(await tentar(() => api.momentoMudarTela(id)))) return
+  app.telaPrint = id
+  localStorage.setItem(TELA_PRINT, id)
 }
 
 export async function mudarIdioma() {
