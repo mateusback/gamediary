@@ -25,6 +25,9 @@
   --banho: light-dark(oklch(0.94 0.045 var(--m)), oklch(0.33 0.06 var(--m)));
 }
 .humor.cinza { --tinta: var(--suave); --banho: var(--mais-alto); }
+/* A janela do print fica por cima do jogo: só aparece o que ela desenha. */
+:root[data-janela='momento'] { color-scheme: normal; }
+:root[data-janela='momento'], :root[data-janela='momento'] body { background: transparent; }
 * { box-sizing: border-box; margin: 0; }
 html, body, #app { height: 100%; }
 body {

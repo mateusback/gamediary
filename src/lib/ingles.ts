@@ -90,6 +90,27 @@ export const EN = {
   'Por onde você começa da próxima vez': 'Where will you start next time?', 'O primeiro passo, bem pequeno': 'The first step, a tiny one',
   'Guardar sessão': 'Save session', 'Guardar e escrever mais': 'Save and write more', 'Não contar esta': "Don't count this one",
 
+  // Registrar outro jogo
+  'Registrar {nome}?': 'Track {nome}?', '{atalho} para sim': '{atalho} for yes', 'Responda no Gamediary': 'Answer in Gamediary',
+  'Registrar': 'Track it', 'Agora não': 'Not now', 'Nunca para este': 'Never for this one', 'Não pergunto mais sobre {nome}': "I won't ask about {nome} again",
+  'A sessão de {nome} pausa e volta depois': 'Your {nome} session pauses and comes back later',
+  'Conto o tempo e guardo no diário quando você fechar': "I'll keep time and save it to the diary when you close it",
+  'Registrando': 'Tracking', 'Bom jogo': 'Have fun',
+
+  // Print com a voz
+  'Print com a sua voz': 'Screenshot with your voice', 'Trocar o atalho': 'Change the shortcut', 'Desligado': 'Off',
+  'Aperte as teclas': 'Press the keys', 'Esc cancela, Backspace desliga': 'Esc cancels, Backspace turns it off',
+  'Junte Ctrl ou Alt, ou use uma tecla F': 'Add Ctrl or Alt, or use an F key', 'Experimentar': 'Try it',
+  'Aperte no meio do jogo, fale, e aperte de novo para guardar no diário': 'Press it mid-game, talk, and press again to save it to the diary',
+  '{atalho} tira um print e grava a sua voz por cima': '{atalho} takes a screenshot and records your voice over it',
+  'Prints desta sessão': 'Screenshots from this session',
+  'Fale, ou aperte {atalho}': 'Talk, or press {atalho}', '{atalho} para guardar': '{atalho} to save', 'Fale, eu guardo quando você parar': "Talk, I'll save when you stop",
+  'Guardando': 'Saving it', 'Print guardado': 'Screenshot saved', 'Print e voz guardados': 'Screenshot and voice saved',
+  'Guardei só o print': 'I only saved the screenshot',
+  'O print saiu preto': 'The screenshot came out black', 'Deixe o jogo em janela sem bordas': 'Set the game to borderless window',
+  'Não consegui guardar': "Couldn't save it", 'O print ficou na pasta Anexos': 'The screenshot is in the Anexos folder',
+  'Escolha um jogo primeiro. O print ficou na pasta Anexos': 'Pick a game first. The screenshot is in the Anexos folder',
+
   // Trocar de jogo
   'Antes de sair de {nome}': 'Before you leave {nome}', 'Seu próximo passo é': 'Your next step is', 'O que houve': 'What happened?',
   'Não está me pegando': "It's not clicking", 'Cansei dele por enquanto': "I'm done with it for now", 'Só bateu vontade de outro': 'Just in the mood for another',
@@ -171,8 +192,7 @@ export const EN = {
   'Capa': 'Cover', 'Trocar a capa': 'Change cover', 'Escolher uma capa': 'Pick a cover',
 
   // Avisos do Windows
-  'Seu próximo passo lá: {passo}': 'Your next step there: {passo}', 'Faltam {n} do combinado': '{n} to go on your commitment',
-  'Você abriu {outro}. O jogo da vez é {nome}': 'You opened {outro}. Your current game is {nome}', 'O jogo da vez é {nome}': 'Your current game is {nome}',
+  'O jogo da vez é {nome}': 'Your current game is {nome}',
   'Deu o tempo de {nome}': "Time's up for {nome}", 'jogo': 'your game', 'Ache um bom ponto de parada e volte para anotar': 'Find a good place to stop and come back to write it down',
   'Não achei um jogo chamado {nome}': "I couldn't find a game called {nome}",
 } as const
@@ -213,4 +233,10 @@ export const ERROS: Record<string, string> = {
   'Não consegui abrir o reconhecimento de voz': "Couldn't start speech recognition",
   'O reconhecimento de voz falhou nesse áudio. A gravação continua guardada': 'Speech recognition failed on that audio. The recording is still saved',
   'Jogo inválido': 'Invalid game',
+  'Não consegui tirar o print': "Couldn't take the screenshot",
+  'Não consegui guardar o print': "Couldn't save the screenshot",
+  'Não consegui abrir a janela do print': "Couldn't open the screenshot window",
+  'Essa tecla não serve de atalho': "That key can't be a shortcut",
+  'Esse atalho já é o de anotar rápido': 'That shortcut is already used for quick notes',
+  'Outro programa já usa esse atalho. Escolha outro': 'Another program already uses that shortcut. Pick another',
 }

@@ -35,6 +35,11 @@ export const CONHECIDOS: { nome: string; outros?: string[]; programas: string[] 
 ]
 
 const limpo = (s: string) => s.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '')
+/** `Overwatch® 2` e `Overwatch` são o mesmo jogo. */
+export function mesmoNome(a: string, b: string) {
+  const [x, y] = [limpo(a), limpo(b)]
+  return !!x && !!y && (x.startsWith(y) || y.startsWith(x))
+}
 const igual = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
 /** Os programas que contam como este jogo aberto. Vazio: a Steam cuida, não é no PC, ou ninguém disse qual é. */

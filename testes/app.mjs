@@ -153,7 +153,8 @@ try {
 
   // Abrir outro jogo lembra do combinado; abrir o jogo da vez pela Steam começa a sessão.
   abrirNaSteam(1145360)
-  await p.getByText('Você abriu Hades. O jogo da vez é Hollow Knight').waitFor()
+  await p.getByRole('heading', { name: 'Registrar Hades?' }).waitFor()
+  await p.getByText('O jogo da vez é Hollow Knight').waitFor()
   assert.equal(await p.getByRole('timer').count(), 0)
   abrirNaSteam(367520)
   await p.getByRole('timer').waitFor()

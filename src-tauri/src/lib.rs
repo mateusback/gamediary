@@ -2,6 +2,7 @@ mod bandeja;
 mod cofre;
 mod idioma;
 mod link;
+mod momento;
 mod programas;
 mod steam;
 mod steam_local;
@@ -307,6 +308,11 @@ fn jogar_steam(id: u32) -> Res<()> {
 }
 
 #[tauri::command(async)]
+fn juntar_no_fim(e: E, jogo: String, sessao: String, texto: String) -> Res<()> {
+    e.com(|c| c.juntar_no_fim(&jogo, &sessao, &texto))
+}
+
+#[tauri::command(async)]
 fn juntar_fala(e: E, jogo: String, sessao: String, anexo: String, texto: String) -> Res<()> {
     e.com(|c| c.juntar_fala(&jogo, &sessao, &anexo, &texto))
 }
@@ -391,6 +397,78 @@ fn mudar_idioma(app: AppHandle, ingles: bool) {
     bandeja::traduzir(&app);
 }
 
+/// O atalho do print, para trocar sem mexer no de anotar. Nenhum: desligado.
+#[derive(Default)]
+struct AtalhoPrint(Mutex<Option<Shortcut>>);
+
+fn atalho_anotar() -> Shortcut {
+    Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyG)
+}
+
+/// Troca o atalho do print; vazio desliga. Quem guarda a escolha é a página.
+#[tauri::command(async)]
+fn mudar_atalho_print(app: AppHandle, atual: State<AtalhoPrint>, atalho: String) -> Res<()> {
+    let mut atual = atual.0.lock().unwrap_or_else(|e| e.into_inner());
+    let novo = match atalho.as_str() {
+        "" => None,
+        a => Some(a.parse::<Shortcut>().map_err(|_| "Essa tecla não serve de atalho")?),
+    };
+    if novo == Some(atalho_anotar()) {
+        return Err("Esse atalho já é o de anotar rápido".into());
+    }
+    if *atual == novo {
+        return Ok(());
+    }
+    if let Some(a) = atual.take() {
+        let _ = app.global_shortcut().unregister(a);
+    }
+    if let Some(n) = novo {
+        app.global_shortcut()
+            .register(n)
+            .map_err(|_| "Outro programa já usa esse atalho. Escolha outro")?;
+        *atual = Some(n);
+    }
+    Ok(())
+}
+
+/// O mesmo que apertar o atalho, para experimentar de dentro do app.
+#[tauri::command(async)]
+fn momento_tirar(app: AppHandle) {
+    momento::apertou(&app);
+}
+
+#[tauri::command(async)]
+fn momento_preparar(app: AppHandle) -> Res<()> {
+    momento::preparar(&app).map(|_| ())
+}
+
+#[tauri::command(async)]
+fn momento_perguntar(app: AppHandle, pergunta: String) -> Res<bool> {
+    momento::perguntar(&app, pergunta)
+}
+
+#[tauri::command(async)]
+fn momento_pergunta(app: AppHandle) -> Option<String> {
+    momento::pergunta(&app)
+}
+
+#[tauri::command(async)]
+fn momento_quadro(app: AppHandle) -> tauri::ipc::Response {
+    tauri::ipc::Response::new(momento::quadro(&app))
+}
+
+/// Guarda o print em Anexos e devolve o nome do arquivo.
+#[tauri::command(async)]
+fn momento_foto(app: AppHandle, e: E) -> Res<String> {
+    let jpeg = momento::jpeg(&app)?;
+    e.com(|c| c.salvar_anexo("Foto", "jpg", &jpeg))
+}
+
+#[tauri::command(async)]
+fn momento_fim(app: AppHandle) {
+    momento::fim(&app);
+}
+
 #[tauri::command]
 fn sair(app: AppHandle) {
     app.exit(0);
@@ -422,7 +500,6 @@ fn mostrar(app: &AppHandle) {
 }
 
 pub fn run() {
-    let atalho = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyG);
     let mut app = tauri::Builder::default();
     // O teste abre o próprio app mesmo com o de verdade em uso.
     if std::env::var_os("GAMEDIARY_CONFIG").is_none() {
@@ -439,15 +516,22 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
-                .with_handler(|app, _, ev| {
-                    if ev.state() == ShortcutState::Pressed {
+                .with_handler(|app, qual, ev| {
+                    if ev.state() != ShortcutState::Pressed {
+                        return;
+                    }
+                    if *qual == atalho_anotar() {
                         mostrar(app);
                         let _ = app.emit("captura", ());
+                    } else {
+                        // Fora daqui: copiar a tela seguraria o app inteiro.
+                        let app = app.clone();
+                        std::thread::spawn(move || momento::apertou(&app));
                     }
                 })
                 .build(),
         )
-        .setup(move |app| {
+        .setup(|app| {
             let h = app.handle();
             let padrao = || -> Res<PathBuf> {
                 Ok(h.path().document_dir().map_err(|e| e.to_string())?.join("Gamediary"))
@@ -464,6 +548,8 @@ pub fn run() {
             app.manage(Estado(Mutex::new(c)));
             app.manage(Jogando(Mutex::new(String::new())));
             app.manage(Mutex::new(Vigiados::default()));
+            app.manage(momento::Momento::default());
+            app.manage(AtalhoPrint::default());
             let _ = gravar_jogando(h, "");
             // Depois de atualizar, a janela aparece mesmo que o app tivesse aberto escondido.
             let nova = versao_nova(h);
@@ -500,7 +586,7 @@ pub fn run() {
                 }
             });
             // Outro programa pode já usar o atalho; o app funciona sem ele.
-            if let Err(e) = app.global_shortcut().register(atalho) {
+            if let Err(e) = app.global_shortcut().register(atalho_anotar()) {
                 eprintln!("atalho Ctrl+Alt+G indisponível: {e}");
             }
             Ok(())
@@ -513,7 +599,9 @@ pub fn run() {
             steam_rodando, notificar, chamar, voz_pronta, voz_baixar, transcrever, juntar_fala,
             jogando, procurar_atualizacao, atualizar, esconder, sair, mudar_idioma,
             com_windows, mudar_com_windows, buscar_previa, previas_guardadas, esquecer_previa,
-            vigiar_programas, programas_abertos, xbox_buscar, xbox_artes
+            vigiar_programas, programas_abertos, xbox_buscar, xbox_artes, juntar_no_fim,
+            mudar_atalho_print, momento_tirar, momento_preparar, momento_quadro, momento_foto, momento_fim,
+            momento_perguntar, momento_pergunta
         ])
         .build(tauri::generate_context!())
         .expect("erro ao abrir o Gamediary")

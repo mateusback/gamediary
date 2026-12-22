@@ -45,9 +45,17 @@
       await salvar()
       if (nome && app.voz.pronta) void falar(nome)
     })
-    const fechar = paginaAberta(jogo, id, async (nome, texto) => {
-      folha!.por(nome, texto)
-      await salvar()
+    const fechar = paginaAberta(jogo, id, {
+      por: async (nome, texto) => {
+        folha!.por(nome, texto)
+        await salvar()
+      },
+      juntar: async (texto) => {
+        // A página pode ainda estar vindo do disco.
+        for (let i = 0; i < 50 && !folha; i++) await new Promise((r) => setTimeout(r, 100))
+        folha!.juntar(texto)
+        await salvar()
+      },
     })
     void tentar(async () => {
       s = await api.abrirSessao(jogo, id)

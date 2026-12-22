@@ -826,6 +826,14 @@ impl Cofre {
         self.salvar_sessao(jogo, sessao, &s)
     }
 
+    /// Põe linhas no fim de uma página fechada, sem encostar no que já está escrito.
+    pub fn juntar_no_fim(&self, jogo: &str, sessao: &str, texto: &str) -> Res<()> {
+        let mut s = self.abrir_sessao(jogo, sessao)?;
+        let antes = s.corpo.trim_end();
+        s.corpo = if antes.is_empty() { format!("{texto}\n") } else { format!("{antes}\n\n{texto}\n") };
+        self.salvar_sessao(jogo, sessao, &s)
+    }
+
     /// Nomes próprios e termos do jogo, para a transcrição não os trocar.
     pub fn vocabulario(&self, jogo: &str) -> Res<String> {
         let j = self.jogo(jogo)?;
@@ -1002,6 +1010,10 @@ mod testes {
         c.juntar_fala(&j, &a, "v.webm", "falei isso").unwrap();
         assert!(c.abrir_sessao(&j, &a).unwrap().corpo.ends_with("![[v.webm]]\nfalei isso\n\n"));
         assert!(c.juntar_fala(&j, &a, "outro.webm", "x").is_err());
+        c.juntar_no_fim(&j, &a, "![[y.jpg]]").unwrap();
+        assert!(c.abrir_sessao(&j, &a).unwrap().corpo.ends_with("falei isso\n\n![[y.jpg]]\n"));
+        c.juntar_no_fim(&j, &b, "![[y.jpg]]").unwrap();
+        assert_eq!(c.abrir_sessao(&j, &b).unwrap().corpo, "![[y.jpg]]\n");
         c.salvar_sessao(&j, &a, &s).unwrap();
         let g = c.jogo(&j).unwrap();
         assert_eq!(g.nome, "Nier: Automata?");

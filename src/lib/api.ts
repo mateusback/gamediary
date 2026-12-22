@@ -151,6 +151,15 @@ export const api = {
   vozPronta: () => invoke<boolean>('voz_pronta'),
   juntarFala: (jogo: string, sessao: string, anexo: string, texto: string) =>
     invoke<void>('juntar_fala', { jogo, sessao, anexo, texto }),
+  juntarNoFim: (jogo: string, sessao: string, texto: string) => invoke<void>('juntar_no_fim', { jogo, sessao, texto }),
+  mudarAtalhoPrint: (atalho: string) => invoke<void>('mudar_atalho_print', { atalho }),
+  momentoTirar: () => invoke<void>('momento_tirar'),
+  momentoPreparar: () => invoke<void>('momento_preparar'),
+  momentoQuadro: () => invoke<ArrayBuffer>('momento_quadro'),
+  momentoFoto: () => invoke<string>('momento_foto'),
+  momentoPerguntar: (pergunta: string) => invoke<boolean>('momento_perguntar', { pergunta }),
+  momentoPergunta: () => invoke<string | null>('momento_pergunta'),
+  momentoFim: () => invoke<void>('momento_fim'),
   vozBaixar: () => invoke<void>('voz_baixar'),
   transcrever: (wav: Uint8Array, jogo: string) =>
     invoke<string>('transcrever', wav, { headers: { 'x-jogo': encodeURIComponent(jogo) } }),

@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { idioma, tx } from './lib/idioma'
+  import { idioma, tx, txErro } from './lib/idioma'
+  import { destino, type Momento, receber, type Resposta } from './lib/momento'
   import { onMount } from 'svelte'
   import { api } from './lib/api'
-  import { listen } from '@tauri-apps/api/event'
+  import { emitTo, listen } from '@tauri-apps/api/event'
   import { getCurrentWindow } from '@tauri-apps/api/window'
   import Lateral from './telas/Lateral.svelte'
   import Continuar from './telas/Continuar.svelte'
@@ -15,10 +16,11 @@
   import Ficha from './telas/Ficha.svelte'
   import EmJogo from './telas/EmJogo.svelte'
   import Fim from './telas/Fim.svelte'
+  import Registrar from './telas/Registrar.svelte'
   import Troca from './telas/Troca.svelte'
   import {
-    app, atual, aVigiar, daTela, escrever, gravarPendentes, lerSteam, matiz, mudarTema, nomeJogando,
-    procurarAtualizacao, programasMudaram, pulsar, recarregar, steamMudou, tentar,
+    app, atual, aVigiar, avisar, daTela, escrever, gravarPendentes, lerSteam, matiz, mudarAtalho, mudarTema, nomeJogando,
+    procurarAtualizacao, programasMudaram, pulsar, recarregar, registrar, steamMudou, tentar,
   } from './lib/estado.svelte'
 
   const BANDEJA = 'gamediary.bandeja'
@@ -34,6 +36,13 @@
     const nome = naLive
     void tentar(() => api.jogando(nome))
   })
+
+  // A janela do print só existe para quem está jogando; fora disso, ela abre no primeiro uso.
+  $effect(() => {
+    if (naLive && app.print.atalho) void api.momentoPreparar().catch(() => {})
+  })
+  const corDoPrint = $derived(app.bib ? matiz(destino()) : 78)
+  $effect(() => localStorage.setItem('gamediary.cor', String(corDoPrint)))
 
   const vigiados = $derived(aVigiar().join('|'))
   $effect(() => {
@@ -61,6 +70,13 @@
     // Notas mudadas em outro editor (ou pelo OneDrive) aparecem ao voltar.
     const foco = () => void recarregar()
     window.addEventListener('focus', foco)
+    void mudarAtalho(app.print.atalho)
+    const momento = listen<Momento>('momento-novo', async (e) => {
+      const r: Resposta = await receber(e.payload).then((nome) => ({ nome }), (x) => ({ erro: x instanceof Error ? x.message : String(x) }))
+      await emitTo('momento', 'momento-guardado', r)
+    })
+    const sim = listen('momento-sim', () => void registrar())
+    const falhou = listen<string>('momento-falhou', (e) => avisar(txErro(e.payload), true))
     const captura = listen('captura', () => abrirCaptura())
     const baixando = listen<number>('voz-baixando', (e) => (app.voz.baixando = e.payload))
     const janela = getCurrentWindow()
@@ -82,6 +98,9 @@
       clearInterval(versoes)
       window.removeEventListener('focus', foco)
       void captura.then((f) => f())
+      void momento.then((f) => f())
+      void falhou.then((f) => f())
+      void sim.then((f) => f())
       void steam.then((f) => f())
       void programas.then((f) => f())
       void baixando.then((f) => f())
@@ -122,11 +141,12 @@
 <svelte:window onkeydown={tecla} ondragover={(e) => e.preventDefault()} ondrop={(e) => e.preventDefault()} />
 
 <div class="app" style:--h={app.bib?.jogos.length ? cor : 78}>
+  {#snippet pergunta()}{#if app.pergunta}<Registrar q={app.pergunta} />{/if}{/snippet}
   {#if app.bib && app.relogio?.fim}
-    <main><Fim /></main>
+    <div class="coluna">{#key app.relogio.comecou}<main><Fim /></main>{/key}{@render pergunta()}</div>
   {:else if app.bib}
     {#if !jogando}<Lateral />{/if}
-    <main>
+    <div class="coluna"><main>
       {#if app.tela.tipo === 'jogo'}
         {#key app.tela.jogo}<Jogo id={app.tela.jogo} />{/key}
       {:else if app.tela.tipo === 'sessao'}
@@ -142,7 +162,7 @@
       {:else}
         <Continuar />
       {/if}
-    </main>
+    </main>{@render pergunta()}</div>
     {#if app.paleta}<Paleta />{/if}
     {#if app.ficha !== null}<Ficha id={app.ficha} />{/if}
     {#if app.troca !== null}<Troca destino={app.troca} />{/if}
@@ -163,7 +183,8 @@
 
 <style>
   .app { display: flex; height: 100%; }
-  main { flex: 1; min-width: 0; overflow-y: auto; }
+  .coluna { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  main { flex: 1; min-height: 0; overflow-y: auto; }
   .aviso {
     position: fixed; inset: 24px auto auto 50%; transform: translateX(-50%); border: 0; color: var(--texto);
     padding: 12px 16px; border-radius: 10px; background: var(--cartao); font-size: 14px; line-height: 20px;

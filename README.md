@@ -60,6 +60,8 @@ Each game keeps its whole story: sessions, to-dos, builds and secrets.
 
 - **Beyond Steam.** Notices VALORANT, League of Legends, Fortnite, Roblox and others opening and closing. For a game it doesn't know, point it to the program.
 - **Console games too.** Log a session after you've played it on the couch.
+- **Asks before tracking other games.** Open something that isn't your current game and a bubble asks whether to track it. Your running session pauses and comes back later.
+- **Screenshot with your voice.** <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>S</kbd> freezes the screen, and the shot flies into a microphone bubble over your game. Talk, press again, and both land in the diary. Say nothing and it keeps just the shot. You can change the shortcut.
 - **Capture from anywhere.** <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>G</kbd> takes a note without leaving what you're doing.
 - **Search everything** with <kbd>Ctrl</kbd> <kbd>K</kbd>.
 - **For streamers.** The current game is written to a local file your overlay can read.

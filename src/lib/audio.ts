@@ -69,6 +69,34 @@ export function criarTocador(src: string) {
   return { el, parar: () => (a.pause(), a.removeAttribute('src')) }
 }
 
+/** Em decibéis, como o ouvido percebe: fala baixa já aparece, grito não estoura. */
+export const altura = (pico: number) => Math.min(1, Math.max(0, (20 * Math.log10(pico || 1e-6) + 52) / 46))
+
+const LARGO = 3
+const VAO = 2
+/** Desenha as últimas alturas, na cor do texto. O som novo entra pela direita. */
+export function desenharOnda(tela: HTMLCanvasElement, alturas: number[]) {
+  const x = tela.getContext('2d')!
+  const { clientWidth: w, clientHeight: h } = tela
+  const d = devicePixelRatio
+  if (tela.width !== Math.round(w * d) || tela.height !== Math.round(h * d)) {
+    tela.width = Math.round(w * d)
+    tela.height = Math.round(h * d)
+  }
+  const cabem = Math.ceil(w / (LARGO + VAO))
+  if (alturas.length > cabem) alturas.splice(0, alturas.length - cabem)
+  x.setTransform(d, 0, 0, d, 0, 0)
+  x.clearRect(0, 0, w, h)
+  x.fillStyle = getComputedStyle(tela).color
+  x.beginPath()
+  for (let i = 0; i < cabem; i++) {
+    // Onde ainda não houve som, fica a linha de pontos.
+    const alto = Math.max(LARGO, (alturas[alturas.length - 1 - i] ?? 0) * h)
+    x.roundRect(w - (i + 1) * (LARGO + VAO) + VAO, (h - alto) / 2, LARGO, alto, LARGO / 2)
+  }
+  x.fill()
+}
+
 export type Gravacao = Awaited<ReturnType<typeof gravar>>
 
 /** Grava do microfone até `parar`. `aoCair` avisa se ele for desconectado no meio. */
