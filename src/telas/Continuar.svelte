@@ -6,6 +6,7 @@
     anexo, aoSair, app, avisar, dados, escrever, foco, ir, jaJoguei, jogar, jogoDaVez, mudarAlvo, mudarVigia, recarregar, tentar,
   } from '../lib/estado.svelte'
   import { dataCurta, deixou, diaISO, duracao, faz, joguei, plural } from '../lib/formato'
+  import Atalho from './Atalho.svelte'
   import Blocos from './Blocos.svelte'
   import Escolha from './Escolha.svelte'
   import NovaTarefa from './NovaTarefa.svelte'
@@ -176,6 +177,7 @@
           <input type="checkbox" class="caixa" checked={app.comWindows} onchange={(e) => tentar(() => api.mudarComWindows(e.currentTarget.checked))} />
           {tx('Abrir com o Windows, na bandeja')}
         </label>
+        <Atalho />
         <button class="mais" onclick={() => (app.troca = '')}>{tx('Trocar de jogo')}</button>
       </aside>
     </div>

@@ -62,6 +62,11 @@
     return pararGravacao()
   }
   export const focar = () => ed.focus()
+  /** Acrescenta no fim, sem tirar o cursor de onde a pessoa escreve. */
+  export function juntar(texto: string) {
+    const { doc } = ed.state
+    ed.dispatch({ changes: { from: doc.length, insert: `${doc.lineAt(doc.length).text.trim() ? '\n' : ''}${texto}\n` } })
+  }
   export const por = (nome: string, texto: string) => porFala(ed, nome, texto)
 
   const parar = () =>

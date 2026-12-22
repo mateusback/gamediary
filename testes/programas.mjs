@@ -96,7 +96,8 @@ try {
   passo('Jogar pelo botão e fechar o jogo depois')
 
   abertos('LeagueClientUx.exe|League of Legends')
-  await p.getByText('Você abriu League of Legends. O jogo da vez é Valorant').waitFor()
+  await p.getByRole('heading', { name: 'Registrar League of Legends?' }).waitFor()
+  await p.getByText('O jogo da vez é Valorant').waitFor()
   assert.equal(await relogio.count(), 0)
   passo('outro jogo conhecido só lembra do jogo da vez')
 
@@ -113,7 +114,8 @@ try {
   await p.getByText('Percebo sozinho quando este jogo').waitFor()
   await foto('p3-ligado')
   await botao('Salvar', { exact: true }).click()
-  await p.getByText('Você abriu Jogo Meu. O jogo da vez é Valorant').waitFor()
+  await p.getByRole('heading', { name: 'Registrar Jogo Meu?' }).waitFor()
+  await botao('Agora não').click()
   assert.match(readFileSync(join(cofre, 'Jogos', 'Jogo Meu', 'Jogo.md'), 'utf8'), /programa: MeuJogo\.exe/)
   passo('jogo desconhecido é ligado ao programa certo, sem mostrar o que não é jogo')
 

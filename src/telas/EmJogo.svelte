@@ -1,5 +1,7 @@
 <script lang="ts">
   import { tx } from '../lib/idioma'
+  import Mic from '@lucide/svelte/icons/mic'
+  import { nomeAtalho } from '../lib/atalho'
   import { api } from '../lib/api'
   import { anexo, app, descartarSessao, ir, jogado, jogoDe, parar, tentar } from '../lib/estado.svelte'
   import NovaTarefa from './NovaTarefa.svelte'
@@ -34,6 +36,19 @@
       {/if}
     {/if}
 
+    {#if r.momentos?.length}
+      <ul class="momentos" aria-label={tx('Prints desta sessão')}>
+        {#each r.momentos as m}
+          <li>
+            {#if m.foto}<img src={anexo(m.foto)} alt="" />{/if}
+            {#if m.audio}<span title={tx('Tem áudio')}><Mic size={16} /></span>{/if}
+          </li>
+        {/each}
+      </ul>
+    {:else if app.print.atalho && !app.print.erro}
+      <p class="meta print">{tx('{atalho} tira um print e grava a sua voz por cima', { atalho: nomeAtalho(app.print.atalho) })}</p>
+    {/if}
+
     <div class="lembrou">
       <NovaTarefa jogo={r.jogo} dica={tx('Lembrou de algo ou de um vídeo? Deixe aqui e volte para o jogo')} />
       <ul>{#each abertas as t (t.arquivo + t.linha + t.bruto)}<Tarefa {t} />{/each}</ul>
@@ -58,6 +73,11 @@
   .barra i { display: block; height: 100%; background: var(--acento); transform-origin: 0 0; transform: scaleX(var(--p)); }
   .centro > .botao { margin-top: 12px; }
   .meta { color: var(--suave); }
+  .print { margin-top: 4px; }
+  .centro .momentos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; list-style: none; }
+  .momentos li { position: relative; width: 112px; height: 63px; border-radius: 8px; overflow: hidden; background: var(--alto); }
+  .momentos img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .momentos span { position: absolute; right: 4px; bottom: 4px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 12px; background: rgb(15 15 16 / 0.8); color: #fff; }
   .lembrou { margin: 40px 0 32px; }
   ul { padding: 0; margin-top: 8px; }
   .acoes { display: flex; flex-wrap: wrap; gap: 8px; }

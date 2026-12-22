@@ -1,8 +1,11 @@
 import { tx } from './idioma'
+import { emitTo } from '@tauri-apps/api/event'
 import { convertFileSrc } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { dataHora, noPC } from './formato'
-import { CONHECIDOS, programasDe } from './programas'
+import { guardarAtalho, lerAtalho, nomeAtalho } from './atalho'
+import { CONHECIDOS, mesmoNome, programasDe } from './programas'
+import type { Momento } from './momento'
 import { api, type Biblioteca, type Instalado, type Jogo, type Tarefa } from './api'
 
 export type Tela =
@@ -17,6 +20,8 @@ export interface Rascunho {
   texto: string
   proximo: string
   anexos: string[]
+  /** Áudios gravados durante o jogo, ainda por passar para texto. */
+  falas?: string[]
   como_foi?: string | null
   /** Só nas sessões registradas depois de jogar. */
   data?: string
@@ -37,17 +42,37 @@ export interface Relogio {
   programas?: string[]
   viu?: boolean
   avisou: boolean
+  /** Prints e falas tirados com o atalho, à espera do fim da sessão. */
+  momentos?: Momento[]
   fim: Rascunho | null
 }
 
+/** Um jogo que abriu e não é o da vez: o app pergunta antes de registrar. */
+export interface Pergunta {
+  nome: string
+  /** O jogo no diário, se já existir. */
+  jogo: string | null
+  steam: number | null
+  programa: string | null
+  desde: number
+}
+/** O que a janela por cima do jogo precisa para perguntar. */
+export interface Aviso {
+  titulo: string
+  texto: string
+  cor: number
+}
+
 const CHAVE = 'gamediary.sessao'
+const PAUSADAS = 'gamediary.pausadas'
+const NUNCA = 'gamediary.nunca'
 const ALVO = 'gamediary.alvo'
 const VIGIAR = 'gamediary.vigiar'
-function lerRelogio(): Relogio | null {
+function ler<T>(chave: string, padrao: T): T {
   try {
-    return JSON.parse(localStorage.getItem(CHAVE) ?? 'null')
+    return JSON.parse(localStorage.getItem(chave) ?? 'null') ?? padrao
   } catch {
-    return null
+    return padrao
   }
 }
 
@@ -59,7 +84,10 @@ export const app = $state({
   tema: (temaSalvo === 'claro' || temaSalvo === 'escuro' ? temaSalvo : 'auto') as Tema,
   bib: null as Biblioteca | null,
   tela: { tipo: 'continuar' } as Tela,
-  relogio: lerRelogio(),
+  relogio: ler<Relogio | null>(CHAVE, null),
+  /** Sessões que deram lugar a outro jogo; a primeira é a próxima a voltar. */
+  pausadas: ler<Relogio[]>(PAUSADAS, []),
+  pergunta: null as Pergunta | null,
   agora: Date.now(),
   /** Mês visto no calendário; nulo acompanha o de hoje, mesmo se ele virar com o app aberto. */
   mes: null as string | null,
@@ -83,6 +111,8 @@ export const app = $state({
   versao: null as string | null,
   atualizando: false,
   comWindows: false,
+  /** O atalho do print, e por que ele não está valendo. */
+  print: { atalho: lerAtalho(), erro: '' },
   voz: { pronta: false, baixando: null as number | null, fila: 0 },
 })
 
@@ -94,6 +124,21 @@ export function mudarTema(t: Tema) {
   void getCurrentWindow()
     .setTheme(t === 'auto' ? null : t === 'claro' ? 'light' : 'dark')
     .catch(() => {})
+}
+
+/** Passa a valer na hora. Se não der, o motivo fica à vista ao lado do atalho. */
+export async function mudarAtalho(atalho: string) {
+  const antes = app.print.atalho
+  app.print.erro = ''
+  try {
+    await api.mudarAtalhoPrint(atalho)
+    app.print.atalho = atalho
+    guardarAtalho(atalho)
+  } catch (e) {
+    app.print.erro = String(e)
+    // O novo não serviu: continua valendo o que já funcionava.
+    if (antes !== atalho) await api.mudarAtalhoPrint(antes).catch(() => {})
+  }
 }
 
 let fimAviso = 0
@@ -258,16 +303,47 @@ export async function parar() {
   mexer({ acumulado: jogado(r), desde: null })
   const guardou = await gravarPendentes()
   parando = false
-  if (guardou) mexer({ desde: null, fim: { cumprido: null, texto: '', proximo: '', anexos: [] } })
+  if (!guardou) return
+  // Um print pode ter chegado enquanto a página ia para o disco: vale o que está no relógio agora.
+  const ms = app.relogio?.momentos ?? []
+  const texto = ms.map((m) => [m.foto, m.audio].filter(Boolean).map((a) => `![[${a}]]\n`).join('')).join('')
+  const falas = ms.flatMap((m) => m.audio ?? [])
+  mexer({ desde: null, momentos: [], fim: { cumprido: null, texto, proximo: '', anexos: [], falas } })
 }
-export const cancelarSessao = () => guardarRelogio(null)
+function guardarPausadas(l: Relogio[]) {
+  app.pausadas = l
+  localStorage.setItem(PAUSADAS, JSON.stringify(l))
+}
+/** Encerra a sessão atual e volta para a que tinha dado lugar a ela. */
+export function cancelarSessao() {
+  guardarRelogio(null)
+  const [r, ...resto] = app.pausadas
+  if (!r) return
+  guardarPausadas(resto)
+  guardarRelogio(r)
+  if (r.fim) return
+  // Sem como ver o jogo, ou com ele ainda aberto, o tempo volta a correr. Se fechou nesse meio tempo, a sessão acabou.
+  if (!(r.steam || r.viu) || aberto(r)) mexer({ desde: Date.now(), visto: Date.now() })
+  else if (r.acumulado) void parar()
+}
+function pausar() {
+  const r = app.relogio
+  if (!r) return
+  clearTimeout(fechando)
+  fechando = 0
+  app.agora = Date.now()
+  guardarPausadas([{ ...r, acumulado: jogado(r), desde: null }, ...app.pausadas])
+  guardarRelogio(null)
+}
 /** Joga a sessão fora, com uns segundos para mudar de ideia. */
 export function descartarSessao() {
   const r = app.relogio
   if (!r) return
   cancelarSessao()
+  const volta = app.relogio?.comecou
   avisar(tx('Sessão descartada'), false, () => {
-    if (app.relogio) return
+    if (app.relogio?.comecou !== volta) return
+    pausar()
     guardarRelogio(r)
     app.tela = { tipo: 'continuar' }
     if (r.fim || !(r.steam || r.viu)) return
@@ -282,10 +358,11 @@ export async function lerSteam() {
 }
 
 /** Acompanha a sessão em andamento. Devolve se há uma, e então abrir outro jogo não muda nada. */
-async function seguirSessao(aoAbrir: boolean) {
+async function seguirSessao(aoAbrir: boolean, daSteam: boolean) {
   const r = app.relogio
   if (!r) return false
-  if (r.fim || !(r.steam || r.programas?.length)) return true
+  // Cada aviso só fala do seu lado: ao abrir, a Steam responde antes de se saber dos programas.
+  if (r.fim || !(daSteam ? r.steam : !r.steam && r.programas?.length)) return true
   if (aberto(r)) {
     clearTimeout(fechando)
     fechando = 0
@@ -309,27 +386,91 @@ async function comecarSozinho(j: Jogo) {
   await ir({ tipo: 'continuar' })
   if (!app.relogio) abrirRelogio(jogoDe(j.id) ?? j, true)
 }
-async function lembrarDaVez(j: Jogo, outro: string) {
-  const f = foco()!
-  const falta = Math.max(0, f.meta - f.feitas)
-  const texto = j.proximo ? tx('Seu próximo passo lá: {passo}', { passo: j.proximo }) : tx('Faltam {n} do combinado', { n: falta })
-  avisar(tx('Você abriu {outro}. O jogo da vez é {nome}', { outro, nome: j.nome }))
-  await api.notificar(tx('O jogo da vez é {nome}', { nome: j.nome }), texto).catch(() => {})
+// ------------------------------------------------------------------- registrar outro jogo
+
+const chaveDe = (q: Pick<Pergunta, 'steam' | 'nome'>) => (q.steam ? `steam ${q.steam}` : q.nome)
+const abertoAinda = (q: Pergunta) => (q.steam ? app.rodando === q.steam : abertoAgora([q.programa!]))
+
+async function perguntar(q: Pergunta) {
+  if (q.jogo && [app.relogio, ...app.pausadas].some((r) => r?.jogo === q.jogo)) return
+  if (ler<string[]>(NUNCA, []).includes(chaveDe(q))) return
+  app.pergunta = q
+  const vez = jogoDaVez()
+  const lembrete = vez && app.vigiar ? tx('O jogo da vez é {nome}', { nome: vez.nome }) : ''
+  // O jogo demora a mostrar a janela dele, e a pergunta tem que ficar por cima.
+  await new Promise((r) => setTimeout(r, 3000))
+  if (app.pergunta?.desde !== q.desde) return
+  const { atalho, erro } = app.print
+  if (atalho && !erro) {
+    const aviso: Aviso = {
+      titulo: tx('Registrar {nome}?', { nome: q.nome }),
+      texto: [tx('{atalho} para sim', { atalho: nomeAtalho(atalho) }), lembrete].filter(Boolean).join('. '),
+      cor: matiz(q.jogo ? jogoDe(q.jogo) : null),
+    }
+    if (await api.momentoPerguntar(JSON.stringify(aviso)).catch(() => false)) return
+  }
+  await api.notificar(tx('Registrar {nome}?', { nome: q.nome }), [tx('Responda no Gamediary'), lembrete].filter(Boolean).join('. ')).catch(() => {})
+}
+function fecharPergunta() {
+  app.pergunta = null
+  void emitTo('momento', 'momento-pergunta-fim').catch(() => {})
+}
+export const agoraNao = fecharPergunta
+export function nuncaPerguntar() {
+  const q = app.pergunta
+  if (!q) return
+  fecharPergunta()
+  const antes = ler<string[]>(NUNCA, [])
+  localStorage.setItem(NUNCA, JSON.stringify([...antes, chaveDe(q)]))
+  avisar(tx('Não pergunto mais sobre {nome}', { nome: q.nome }), false, () => {
+    localStorage.setItem(NUNCA, JSON.stringify(antes))
+    app.aviso = null
+    if (abertoAinda(q)) app.pergunta = q
+  })
+}
+/** A pessoa quis registrar: começa a sessão desse jogo, e a que estiver correndo espera. */
+export async function registrar() {
+  const q = app.pergunta
+  if (!q) return
+  fecharPergunta()
+  if (!(await gravarPendentes())) return void (app.pergunta = q)
+  let id = q.jogo
+  const deu = await tentar(async () => {
+    id ??= await api.criarJogo({
+      nome: q.nome, status: 'jogando', plataforma: 'PC', steam: q.steam, programa: q.programa, capa: null, fundo: null, cor: null,
+    })
+  })
+  if (!deu || !id) return void (app.pergunta = q)
+  const tinha = !!app.relogio
+  pausar()
+  await ir({ tipo: 'continuar' })
+  const j = jogoDe(id)
+  if (!j) return
+  abrirRelogio(j, true)
+  // Conta desde que o jogo abriu, a não ser que esse tempo já tenha ido para a outra sessão.
+  if (!tinha) mexer({ desde: q.desde, comecou: q.desde })
+  if (!abertoAinda(q)) void parar()
+  // A capa vem depois, sem segurar o relógio.
+  if (!q.jogo && q.steam)
+    void api.steamArtes(q.steam).then(async (a) => {
+      await api.editarJogo(j.id, { ...dados(j), ...a })
+      await recarregar()
+    }).catch(() => {})
 }
 
 /** A Steam avisou que o jogo aberto mudou (zero: nenhum). */
 export async function steamMudou(id: number, aoAbrir = false) {
   app.rodando = id
+  if (app.pergunta && !abertoAinda(app.pergunta)) fecharPergunta()
   if (id && !app.instalados.some((x) => x.id === id)) void lerSteam()
-  if ((await seguirSessao(aoAbrir)) || !id) return
+  const seguindo = await seguirSessao(aoAbrir, true)
+  if (!id || app.relogio?.steam === id) return
   const j = jogoDaVez()
-  if (!j) return
-  if (j.steam === id) await comecarSozinho(j)
-  else if (app.vigiar) {
-    if (!app.instalados.some((x) => x.id === id)) await lerSteam()
-    const outro = app.instalados.find((x) => x.id === id)
-    if (outro) await lembrarDaVez(j, outro.nome)
-  }
+  if (!seguindo && j?.steam === id) return comecarSozinho(j)
+  if (!app.instalados.some((x) => x.id === id)) await lerSteam()
+  const meu = app.bib?.jogos.find((x) => pelaSteam(x) === id)
+  const nome = meu?.nome ?? app.instalados.find((x) => x.id === id)?.nome
+  if (nome && app.rodando === id) await perguntar({ nome, jogo: meu?.id ?? null, steam: id, programa: null, desde: Date.now() })
 }
 
 /** Só estes são vigiados: os jogos do diário e os que o app já conhece. Nenhum outro programa importa. */
@@ -344,14 +485,19 @@ const nomeDoPrograma = (p: string) =>
 export async function programasMudaram(lista: string[], aoAbrir = false) {
   const novos = lista.filter((p) => !app.programas.includes(p))
   app.programas = lista
-  // Com um jogo da Steam aberto, quem manda é ela.
-  if ((await seguirSessao(aoAbrir)) || !novos.length || app.rodando) return
+  if (app.pergunta && !abertoAinda(app.pergunta)) fecharPergunta()
+  const seguindo = await seguirSessao(aoAbrir, false)
+  // Um jogo da Steam também pode ser conhecido pelo programa: é um só, e quem manda é ela.
+  const daSteam = app.instalados.find((x) => x.id === app.rodando)?.nome
+  const programa = novos.find((p) => {
+    const nome = nomeDoPrograma(p)
+    return nome && !app.relogio?.programas?.includes(p) && !(daSteam && mesmoNome(daSteam, nome))
+  })
+  if (!programa) return
   const j = jogoDaVez()
-  if (!j) return
-  const dele = programasDe(j)
-  if (novos.some((p) => dele.includes(p))) return comecarSozinho(j)
-  const outro = nomeDoPrograma(novos[0])
-  if (app.vigiar && outro && !abertoAgora(dele)) await lembrarDaVez(j, outro)
+  if (!seguindo && j && programasDe(j).includes(programa)) return comecarSozinho(j)
+  const meu = app.bib?.jogos.find((x) => programasDe(x).includes(programa))
+  await perguntar({ nome: nomeDoPrograma(programa)!, jogo: meu?.id ?? null, steam: null, programa, desde: Date.now() })
 }
 
 /** O que aparece na live: a sessão em andamento ou o jogo aberto no PC. */

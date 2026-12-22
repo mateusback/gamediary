@@ -34,6 +34,7 @@ Um overlay local pode carregar esse arquivo como script. `quando` é renovado a 
 | Atalho | O que faz |
 | --- | --- |
 | Ctrl Alt G | Anotar algo, de qualquer lugar do Windows, com o app aberto ou na bandeja |
+| Ctrl Alt S | Tirar um print e gravar a voz por cima; de novo, guardar. Dá para trocar na tela inicial |
 | Ctrl K | Buscar em tudo |
 | Ctrl N | Nova página no diário do jogo atual |
 | Ctrl Enter | Marcar o item da checklist |
@@ -47,11 +48,26 @@ Um overlay local pode carregar esse arquivo como script. `quando` é renovado a 
 - `src-tauri/src/voz.rs` e `src-tauri/whisper/`: fala para texto
 - `src-tauri/src/steam.rs` e `xbox.rs`: capas das lojas da Steam e do Xbox, e cor de destaque
 - `src-tauri/src/programas.rs` e `src/lib/programas.ts`: jogos de fora da Steam, pelo nome do programa aberto
+- `src-tauri/src/momento.rs`, `src/telas/Momento.svelte` e `src/lib/momento.ts`: o print com a voz, veja abaixo
 - `src-tauri/src/link.rs`: prévia dos links colados, guardada em `Previas` no diário
 - `src/lib/editor.ts`: editor de Markdown ao vivo
 - `src/lib/blocos.ts`: a nota como folha, em que foto, áudio e texto trocam de lugar
 - `src/telas/`: as telas
 - `src/lib/ingles.ts` e `src/lib/idioma.ts`: a interface em inglês
+
+## O print com a voz
+
+O atalho chama `momento::apertou`, que copia a tela do monitor em que o jogo está e mostra a janela `momento`: transparente, por cima de tudo, sem foco e sem receber cliques.
+A página dela congela o quadro, faz a foto voar até a bolinha e grava. Apertar de novo guarda; 6 segundos sem fala guardam só o print, e 12 segundos de pausa encerram a gravação.
+A janela principal decide o destino: a sessão em andamento, a folha do fim da sessão ou a página de hoje do jogo.
+A fala só vira texto depois que o jogo fecha, para não disputar o processador com ele.
+
+Em tela cheia exclusiva o Windows não deixa desenhar por cima, e o print pode sair preto. Em janela sem bordas funciona.
+
+## Registrar outro jogo
+
+O jogo da vez começa a contar sozinho. Ao abrir outro, a mesma janela pergunta se é para registrar, e o atalho do print responde sim; a pergunta também fica no app.
+Com outra sessão em andamento, ela vai para `app.pausadas` e volta quando a nova for guardada. As regras estão em `estado.svelte.ts`.
 
 ## Idiomas
 
@@ -72,7 +88,10 @@ Nomes de arquivo, pasta e valores do cabeçalho das notas (`status`, `como_foi`)
     node testes/programas.mjs <target>/debug/gamediary.exe
     node testes/idioma.mjs <target>/debug/gamediary.exe
     node testes/voz.mjs <target>/debug/gamediary.exe
+    node testes/momento.mjs <target>/debug/gamediary.exe
+    node testes/registrar.mjs <target>/debug/gamediary.exe
 
+Rode `momento` e `registrar` sozinhos: dois apps abertos disputam o mesmo atalho do Windows.
 Os que recebem o executável usam o app de verdade num diário temporário e com uma Steam de mentira. Antes, gere com `npx tauri build --debug --no-bundle`.
 A compilação fica fora do OneDrive, no caminho definido em `.cargo/config.toml` (o `<target>` acima).
 

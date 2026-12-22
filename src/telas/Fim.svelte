@@ -7,6 +7,7 @@
   import {
     aoSair, app, avisar, cancelarSessao, descartarSessao, foco, guardarRelogio, ir, jogoDe, type Rascunho, tentar,
   } from '../lib/estado.svelte'
+  import { fimAberto } from '../lib/momento'
   import Folha from './Folha.svelte'
   import Humor from './Humor.svelte'
 
@@ -32,7 +33,7 @@
   /** Falas ainda não escritas na folha; ao guardar, seguem para a página. */
   const textos = new Map<string, Promise<string>>()
   async function falar(nome: string, texto?: Promise<string>) {
-    if (!texto && falando.has(nome)) return
+    if (!texto && (falando.has(nome) || textos.has(nome))) return
     const p = texto ?? transcrever(nome, r.jogo)
     textos.set(nome, p)
     await tentar(async () => {
@@ -43,6 +44,22 @@
       else avisar(tx('Não ouvi nenhuma fala nesse áudio'))
     })
   }
+  // O que foi falado durante o jogo vira texto agora, um por vez, que o processador já está livre.
+  onMount(async () => {
+    const falas = d.falas ?? []
+    if (!falas.length || !(await api.vozPronta().catch(() => false))) return
+    let antes: Promise<unknown> = Promise.resolve()
+    for (const nome of falas) {
+      const p = antes.then(() => transcrever(nome, r.jogo))
+      antes = p.catch(() => {})
+      void falar(nome, p).then(() => (d.falas = d.falas?.filter((f) => f !== nome)))
+    }
+  })
+  onMount(() => fimAberto((texto) => {
+    if (salvando || acabou) return false
+    folha.juntar(texto)
+    return true
+  }))
   onMount(() =>
     aoSair(async () => {
       const nome = await folha.terminar()
