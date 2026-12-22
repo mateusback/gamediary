@@ -1,3 +1,4 @@
+mod bandeja;
 mod cofre;
 mod steam;
 mod steam_local;
@@ -308,6 +309,46 @@ fn trocar_pasta(app: AppHandle, e: E, pasta: String) -> Res<()> {
     Ok(())
 }
 
+#[tauri::command(async)]
+fn esconder(app: AppHandle) -> Res<()> {
+    match app.get_webview_window("main") {
+        Some(w) => w.hide().map_err(|e| e.to_string()),
+        None => Ok(()),
+    }
+}
+
+#[tauri::command(async)]
+fn com_windows() -> bool {
+    bandeja::com_windows()
+}
+
+#[tauri::command(async)]
+fn mudar_com_windows(app: AppHandle, sim: bool) -> Res<()> {
+    bandeja::mudar_inicio(&app, sim).map_err(|e| format!("Não consegui mudar o início com o Windows: {e}"))
+}
+
+#[tauri::command]
+fn sair(app: AppHandle) {
+    app.exit(0);
+}
+
+/// Primeira vez que esta versão abre. Na primeira de todas, liga o início com o Windows.
+fn versao_nova(app: &AppHandle) -> bool {
+    let Ok(p) = arquivo_config(app).map(|p| p.with_file_name("versao.txt")) else {
+        return false;
+    };
+    let antes = std::fs::read_to_string(&p).ok();
+    if antes.as_deref() == Some(env!("CARGO_PKG_VERSION")) {
+        return false;
+    }
+    let de_verdade = std::env::var_os("GAMEDIARY_CONFIG").is_none() && !cfg!(debug_assertions);
+    if antes.is_none() && de_verdade {
+        let _ = bandeja::abrir_com_windows(true);
+    }
+    let _ = gravar(&p, env!("CARGO_PKG_VERSION").as_bytes());
+    true
+}
+
 fn mostrar(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
@@ -321,7 +362,11 @@ pub fn run() {
     let mut app = tauri::Builder::default();
     // O teste abre o próprio app mesmo com o de verdade em uso.
     if std::env::var_os("GAMEDIARY_CONFIG").is_none() {
-        app = app.plugin(tauri_plugin_single_instance::init(|app, _, _| mostrar(app)));
+        app = app.plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            if !args.iter().any(|a| a == bandeja::ESCONDIDO) {
+                mostrar(app);
+            }
+        }));
     }
     app
         .plugin(tauri_plugin_dialog::init())
@@ -355,6 +400,12 @@ pub fn run() {
             app.manage(Estado(Mutex::new(c)));
             app.manage(Jogando(Mutex::new(String::new())));
             let _ = gravar_jogando(h, "");
+            // Depois de atualizar, a janela aparece mesmo que o app tivesse aberto escondido.
+            let nova = versao_nova(h);
+            bandeja::criar(app)?;
+            if nova || !std::env::args().any(|a| a == bandeja::ESCONDIDO) {
+                mostrar(h);
+            }
             // Em Rust porque o relógio da página quase para com a janela minimizada.
             let vigia = h.clone();
             std::thread::spawn(move || {
@@ -386,7 +437,8 @@ pub fn run() {
             buscar, salvar_anexo, steam_buscar, steam_artes, cor_do_anexo, abrir_pasta,
             jogar_steam, trocar_pasta, focar, definir_proximo, terminar_sessao, steam_instalados,
             steam_rodando, notificar, chamar, voz_pronta, voz_baixar, transcrever, juntar_fala,
-            jogando, procurar_atualizacao, atualizar
+            jogando, procurar_atualizacao, atualizar, esconder, sair,
+            com_windows, mudar_com_windows
         ])
         .build(tauri::generate_context!())
         .expect("erro ao abrir o Gamediary")

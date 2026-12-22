@@ -21,7 +21,7 @@ O diário fica em `Documentos/Gamediary`. Dá para trocar a pasta no rodapé da 
 
 Áudios viram texto no próprio PC, com o Whisper. No primeiro uso o app baixa o modelo (264 MB); depois funciona sem internet.
 
-O Gamediary precisa estar aberto, pode ser minimizado, para perceber os jogos da Steam.
+Fechar no X esconde o Gamediary na bandeja, perto do relógio, e ele continua percebendo os jogos da Steam. Para encerrar, use o botão direito no ícone e **Sair**. O início junto com o Windows liga e desliga na tela inicial ou nesse mesmo menu.
 
 Ao abrir, e a cada 6 horas, ele procura versão nova nas releases deste repositório e mostra um botão para atualizar.
 
@@ -33,7 +33,7 @@ Um overlay local pode carregar esse arquivo como script. `quando` é renovado a 
 
 | Atalho | O que faz |
 | --- | --- |
-| Ctrl Alt G | Anotar algo, de qualquer lugar do Windows, com o app aberto ou minimizado |
+| Ctrl Alt G | Anotar algo, de qualquer lugar do Windows, com o app aberto ou na bandeja |
 | Ctrl K | Buscar em tudo |
 | Ctrl N | Nova página no diário do jogo atual |
 | Ctrl Enter | Marcar o item da checklist |

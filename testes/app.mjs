@@ -316,6 +316,28 @@ try {
   await foto('10-inicio-estreito')
   await p.locator('nav').getByRole('button', { name: 'Hollow Knight', exact: true }).click()
 
+  // Liga e desliga o início com o Windows, com um nome só do teste no registro.
+  const noRegistro = () => {
+    try {
+      return execFileSync('reg', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', '/v', 'Gamediary (teste)'], { encoding: 'utf8', stdio: 'pipe' })
+    } catch {
+      return ''
+    }
+  }
+  const ateRegistro = async (f) => {
+    for (let i = 0; i < 40 && !f(noRegistro()); i++) await p.waitForTimeout(100)
+    assert.ok(f(noRegistro()), noRegistro())
+  }
+  await p.locator('nav').getByRole('button', { name: 'Continuar' }).click()
+  const inicio = p.getByLabel('Abrir com o Windows, na bandeja')
+  assert.equal(await inicio.isChecked(), false)
+  await inicio.check()
+  await ateRegistro((r) => /"[^"]+gamediary\.exe" --escondido/i.test(r))
+  await inicio.uncheck()
+  await ateRegistro((r) => r === '')
+  await p.locator('nav').getByRole('button', { name: 'Hollow Knight', exact: true }).click()
+  passo('abrir com o Windows liga e desliga')
+
   // Tema: segue o Windows até a pessoa escolher, e a escolha fica.
   const fundo = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor)
   await p.setViewportSize({ width: 1320, height: 860 }).catch(() => {})
@@ -343,12 +365,23 @@ try {
   await p.locator('.notas .cm-content').click()
   await p.keyboard.press('Control+End')
   await p.keyboard.type(' ultima palavra')
-  const saiu = new Promise((r) => proc.once('exit', r))
-  execFileSync('taskkill', ['/PID', String(proc.pid)])
-  await Promise.race([saiu, new Promise((_, r) => setTimeout(() => r(new Error('a janela não fechou')), 8000).unref())])
+  const visivel = () => p.evaluate(() => window.__TAURI_INTERNALS__.invoke('plugin:window|is_visible', { label: 'main' }))
+  assert.equal(await visivel(), true)
+  execFileSync('powershell', ['-NoProfile', '-Command', `[void](Get-Process -Id ${proc.pid}).CloseMainWindow()`])
+  for (let i = 0; i < 80 && (await visivel()); i++) await new Promise((r) => setTimeout(r, 100))
+  assert.equal(await visivel(), false)
   assert.match(ler('Jogos', 'Hollow Knight', 'Jogo.md'), /Alma Xamã ultima palavra$/)
+  // Escondido na bandeja, continua vendo os jogos.
+  abrirNaSteam(504230)
+  await naLive('Celeste')
+  passo('o X esconde na bandeja e o app continua vendo os jogos')
+
+  // O Sair da bandeja encerra de verdade.
+  const saiu = new Promise((r) => proc.once('exit', r))
+  await p.evaluate(() => void window.__TAURI_INTERNALS__.invoke('plugin:event|emit', { event: 'sair', payload: null }))
+  await Promise.race([saiu, new Promise((_, r) => setTimeout(() => r(new Error('o app não encerrou')), 8000).unref())])
   await naLive('')
-  passo('fechar a janela grava o que faltava')
+  passo('sair encerra e limpa o overlay')
 
   assert.deepEqual(erros, [])
   passo('nenhum erro no console')

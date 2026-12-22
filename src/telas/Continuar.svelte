@@ -165,6 +165,10 @@
           <input type="checkbox" class="caixa" checked={app.vigiar} onchange={(e) => mudarVigia(e.currentTarget.checked)} />
           Me lembrar dele quando eu abrir outro jogo na Steam
         </label>
+        <label class="vigia">
+          <input type="checkbox" class="caixa" checked={app.comWindows} onchange={(e) => tentar(() => api.mudarComWindows(e.currentTarget.checked))} />
+          Abrir com o Windows, na bandeja
+        </label>
         <button class="mais" onclick={() => (app.troca = '')}>Trocar de jogo</button>
       </aside>
     </div>
@@ -212,6 +216,7 @@
   .semanas i { width: 100%; height: calc(4px + (100% - 4px) * var(--a)); border-radius: 4px; background: var(--mais-alto); }
   .semanas .atual { background: var(--acento); }
   .vigia { display: flex; gap: 12px; margin-top: 32px; font-size: 14px; line-height: 20px; color: var(--suave); cursor: pointer; }
+  .vigia + .vigia { margin-top: 12px; }
   .vigia .caixa { margin-top: 2px; }
   @media (max-width: 1080px) { .duas { grid-template-columns: minmax(0, 1fr); gap: 48px; margin-top: 48px; } }
 </style>

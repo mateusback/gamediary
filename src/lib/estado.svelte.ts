@@ -71,6 +71,7 @@ export const app = $state({
   /** Versão nova disponível. */
   versao: null as string | null,
   atualizando: false,
+  comWindows: false,
   voz: { pronta: false, baixando: null as number | null, fila: 0 },
 })
 

@@ -19,6 +19,7 @@
     procurarAtualizacao, pulsar, recarregar, steamMudou, tentar,
   } from './lib/estado.svelte'
 
+  const BANDEJA = 'gamediary.bandeja'
   mudarTema(app.tema)
 
   const naLive = $derived(nomeJogando())
@@ -35,6 +36,8 @@
     })
     const relogio = setInterval(pulsar, 1000)
     void procurarAtualizacao()
+    void api.comWindows().then((v) => (app.comWindows = v))
+    const inicio = listen<boolean>('inicio', (e) => (app.comWindows = e.payload))
     const versoes = setInterval(procurarAtualizacao, 6 * 3600_000)
     const steam = listen<number>('steam', (e) => void steamMudou(e.payload))
     // Notas mudadas em outro editor (ou pelo OneDrive) aparecem ao voltar.
@@ -44,7 +47,17 @@
     const baixando = listen<number>('voz-baixando', (e) => (app.voz.baixando = e.payload))
     const janela = getCurrentWindow()
     const fechar = janela.onCloseRequested(async (e) => {
-      if (!(await gravarPendentes())) e.preventDefault()
+      // O X só esconde: o app segue na bandeja, vendo os jogos.
+      e.preventDefault()
+      if (!(await gravarPendentes()) || !(await tentar(api.esconder)) || localStorage.getItem(BANDEJA)) return
+      localStorage.setItem(BANDEJA, 'sim')
+      await api
+        .notificar('O Gamediary continua aberto', 'Ele fica perto do relógio. Para encerrar, clique nele com o botão direito e em Sair')
+        .catch(() => {})
+    })
+    const sair = listen('sair', async () => {
+      if (await gravarPendentes()) await api.sair()
+      else await api.chamar()
     })
     return () => {
       clearInterval(relogio)
@@ -54,6 +67,8 @@
       void steam.then((f) => f())
       void baixando.then((f) => f())
       void fechar.then((f) => f())
+      void sair.then((f) => f())
+      void inicio.then((f) => f())
     }
   })
 

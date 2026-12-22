@@ -156,6 +156,7 @@
   .linha:hover { background: color-mix(in oklch, var(--alto) 60%, transparent); color: var(--texto); }
   .ativa, .ativa:hover { background: var(--alto); color: var(--texto); }
   .linha span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nova em { font-style: normal; font-weight: 500; }
   .nova { box-shadow: inset 0 0 0 1px var(--fio); margin-top: 8px; color: var(--texto); }
   .linha i { font-style: normal; font-size: 13px; color: var(--apagado); }
   .busca kbd { opacity: 0; transition: opacity 140ms var(--curva); }
