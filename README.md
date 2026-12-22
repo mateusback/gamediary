@@ -1,75 +1,114 @@
+<div align="center">
+
+<img src="src-tauri/icons/128x128@2x.png" width="96" alt="">
+
 # Gamediary
 
-Um jogo por vez, com um diário para lembrar onde você parou. Para Windows. O núcleo é em Rust (Tauri 2) e a interface em Svelte.
-As notas são arquivos Markdown comuns, então a mesma pasta abre no Obsidian.
+**Finish the game you're playing.**<br>
+One game at a time, with a diary that remembers where you left off.
 
-## Usar
+[**Download for Windows**](https://github.com/mateusback/gamediary/releases/latest) · 7 MB · free · no account
 
-    npm install
-    npm run app          # abre em modo de desenvolvimento
-    npm run instalador   # gera o instalador em <target>/release/bundle/nsis
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/img/home-light.webp">
+  <img src="docs/img/home-dark.webp" alt="Home screen: Hollow Knight, 3 of 5 sessions done, the next step in large type and a Play button">
+</picture>
 
-O diário fica em `Documentos/Gamediary`. Dá para trocar a pasta no rodapé da barra lateral.
+</div>
 
-## Como funciona
+You own a hundred games. You open Steam, scroll for a while, start something new, and drop it a week later because you forgot what you were doing.
 
-1. **Escolher.** O app lê os jogos instalados pela Steam e mostra três, com o motivo de cada um.
-2. **Combinar.** O escolhido vira o jogo da vez por 3, 5 ou 10 sessões, com um primeiro passo.
-3. **Jogar.** O tempo conta enquanto o jogo está aberto na Steam. Links e ideias ficam guardados.
-4. **Fechar.** Ao sair do jogo o app volta com três perguntas; a última é por onde começar da próxima vez.
-5. **Decidir de novo.** Cumprido o combinado: continuar, marcar como zerado ou escolher outro.
+Gamediary isn't another backlog to organize. You pick **one** game, commit to a few sessions, and every time you come back it shows the next thing to do and a Play button.
 
-Áudios viram texto no próprio PC, com o Whisper. No primeiro uso o app baixa o modelo (264 MB); depois funciona sem internet.
+> [!NOTE]
+> The app's interface is in Brazilian Portuguese for now, and so is voice transcription.
 
-Fechar no X esconde o Gamediary na bandeja, perto do relógio, e ele continua percebendo os jogos da Steam. Para encerrar, use o botão direito no ícone e **Sair**. O início junto com o Windows liga e desliga na tela inicial ou nesse mesmo menu.
+## How it works
 
-Ao abrir, e a cada 6 horas, ele procura versão nova nas releases deste repositório e mostra um botão para atualizar.
+### 1. Pick one of three
 
-## Jogo atual no overlay da live
+No endless library. Gamediary reads your installed Steam games and suggests three: one you're into, one you left behind, one you barely touched. Choose one for 3, 5 or 10 sessions. The rest can wait.
 
-O app grava o jogo em andamento em `%APPDATA%/br.gamediary.app/jogando.js`, no formato
-`window.gamediary = {"jogo": "Hollow Knight", "quando": 1790000000000}`. Vale a sessão aberta ou, sem ela, o jogo aberto na Steam.
-Um overlay local pode carregar esse arquivo como script. `quando` é renovado a cada 30 segundos: se parou, o app foi fechado.
+<img src="docs/img/pick.webp" alt="Three suggested games side by side: Hollow Knight, Celeste and Stardew Valley, each with time played and when it was last opened">
 
-| Atalho | O que faz |
-| --- | --- |
-| Ctrl Alt G | Anotar algo, de qualquer lugar do Windows, com o app aberto ou na bandeja |
-| Ctrl K | Buscar em tudo |
-| Ctrl N | Nova página no diário do jogo atual |
-| Ctrl Enter | Marcar o item da checklist |
-| `[[` | Ligar a outro jogo |
+### 2. Play
 
-## Onde está cada coisa
+The clock runs only while the Steam game is open. Remembered something, or a video you want to watch? Drop it here and go back to the game. Links wait until you're done.
 
-- `src-tauri/src/cofre.rs`: leitura e gravação das notas, com testes
-- `src-tauri/src/steam_local.rs`: jogos instalados e jogo aberto agora, só leitura
-- `src/lib/estado.svelte.ts`: regras da sessão e do jogo da vez
-- `src-tauri/src/voz.rs` e `src-tauri/whisper/`: fala para texto
-- `src-tauri/src/steam.rs` e `xbox.rs`: capas das lojas da Steam e do Xbox, e cor de destaque
-- `src-tauri/src/programas.rs` e `src/lib/programas.ts`: jogos de fora da Steam, pelo nome do programa aberto
-- `src-tauri/src/link.rs`: prévia dos links colados, guardada em `Previas` no diário
-- `src/lib/editor.ts`: editor de Markdown ao vivo
-- `src/lib/blocos.ts`: a nota como folha, em que foto, áudio e texto trocam de lugar
-- `src/telas/`: as telas
+<img src="docs/img/playing.webp" alt="During a session: the current goal, a 42 minute timer with a progress bar, and a field to jot down ideas">
 
-## Testar
+### 3. Leave yourself a trail
 
-    cd src-tauri && cargo test
-    npm run check
-    node testes/blocos.mjs
-    node testes/app.mjs <target>/debug/gamediary.exe
-    node testes/folha.mjs <target>/debug/gamediary.exe
-    node testes/calendario.mjs <target>/debug/gamediary.exe
-    node testes/links.mjs <target>/debug/gamediary.exe
-    node testes/programas.mjs <target>/debug/gamediary.exe
-    node testes/voz.mjs <target>/debug/gamediary.exe
+Close the game and Gamediary comes back with a few short questions. The last one matters most: **where do you start next time?** Your answer is the first thing you'll see when you return.
 
-Os que recebem o executável usam o app de verdade num diário temporário e com uma Steam de mentira. Antes, gere com `npx tauri build --debug --no-bundle`.
-A compilação fica fora do OneDrive, no caminho definido em `.cargo/config.toml` (o `<target>` acima).
+<img src="docs/img/wrap-up.webp" alt="End of session: did you reach the goal, what happened, how it felt, and where to start next time">
 
-## Publicar uma versão
+And if you get the itch to switch games midway, it asks why first. You can always switch. You just do it on purpose.
 
-1. Suba o número em `package.json`, `src-tauri/Cargo.toml` e `src-tauri/tauri.conf.json`.
-2. Gere o instalador com `TAURI_SIGNING_PRIVATE_KEY` com o caminho da chave de assinatura, que não fica no repositório.
-3. Rode `node testes/latest.mjs <target>/release/bundle/nsis` para criar o `latest.json`.
-4. Publique a release `vX.Y.Z` com o instalador, o `.sig` e o `latest.json`.
+## A diary worth rereading
+
+Text, screenshots, voice notes and checklists on the same page, in whatever order you like. Paste a link and it becomes a preview card. Record a voice note and it can be turned into text right on your PC.
+
+<img src="docs/img/page.webp" alt="A diary page with a title, a mood, a line of text, a screenshot, an audio recording and a checklist">
+
+The calendar fills up with the covers of what you played and how each day felt.
+
+<img src="docs/img/calendar.webp" alt="December calendar with game covers on the days played, and the list of sessions beside it">
+
+Each game keeps its whole story: sessions, to-dos, builds and secrets.
+
+<img src="docs/img/game.webp" alt="Game page for Hollow Knight with its diary entries, to-do list and notes">
+
+## Also in the box
+
+- **Beyond Steam.** Notices VALORANT, League of Legends, Fortnite, Roblox and others opening and closing. For a game it doesn't know, point it to the program.
+- **Console games too.** Log a session after you've played it on the couch.
+- **Capture from anywhere.** <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>G</kbd> takes a note without leaving what you're doing.
+- **Search everything** with <kbd>Ctrl</kbd> <kbd>K</kbd>.
+- **For streamers.** The current game is written to a local file your overlay can read.
+- **Light and dark**, following Windows.
+- **Updates itself** with one click.
+
+## Your notes are yours
+
+Everything is saved as plain Markdown in a folder you choose. Open it in Obsidian, back it up, or walk away with it.
+
+```
+Gamediary/
+├─ Foco.md                 the current game and your history of switches
+├─ Anexos/                 photos, audio and covers
+└─ Jogos/
+   └─ Hollow Knight/
+      ├─ Jogo.md           game details and notes
+      ├─ Para fazer.md     to-dos
+      └─ Diário/           one file per session
+```
+
+There's no account, no telemetry and no Gamediary server. The app goes online only to fetch covers from the Steam and Xbox stores, preview links you paste, check GitHub for updates, and download the transcription model once (264 MB) if you ask for it. After that, audio is transcribed offline and never leaves your PC.
+
+## Install
+
+1. Download the `.exe` from the [latest release](https://github.com/mateusback/gamediary/releases/latest) and run it. It needs 64-bit Windows.
+2. The installer isn't code-signed yet, so Windows may show a warning. Choose **More info**, then **Run anyway**.
+3. Pick your game.
+
+Closing the window keeps Gamediary in the tray so it can notice your games. It also starts with Windows by default; you can turn that off on the home screen or from the tray icon.
+
+## Build from source
+
+Made with Rust ([Tauri 2](https://tauri.app)) and Svelte 5. You'll need Node.js and the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
+
+```sh
+npm install
+npm run app
+```
+
+Architecture, tests and the release process are in [docs/DESENVOLVIMENTO.md](docs/DESENVOLVIMENTO.md) (in Portuguese).
+
+## License
+
+The code is [MIT licensed](LICENSE).
+
+---
+
+<sub>Game names, covers and screenshots belong to their respective owners and appear here only to show the app in use. Gamediary is not affiliated with Valve, Microsoft or any game studio.</sub>

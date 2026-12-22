@@ -1,0 +1,82 @@
+# Gamediary: como funciona e como desenvolver
+
+Um jogo por vez, com um diário para lembrar onde você parou. Para Windows. O núcleo é em Rust (Tauri 2) e a interface em Svelte.
+As notas são arquivos Markdown comuns, então a mesma pasta abre no Obsidian.
+
+## Usar
+
+    npm install
+    npm run app          # abre em modo de desenvolvimento
+    npm run instalador   # gera o instalador em <target>/release/bundle/nsis
+
+O diário fica em `Documentos/Gamediary`. Dá para trocar a pasta no rodapé da barra lateral.
+
+## Como funciona
+
+1. **Escolher.** O app lê os jogos instalados pela Steam e mostra três, com o motivo de cada um.
+2. **Combinar.** O escolhido vira o jogo da vez por 3, 5 ou 10 sessões, com um primeiro passo.
+3. **Jogar.** O tempo conta enquanto o jogo está aberto na Steam. Links e ideias ficam guardados.
+4. **Fechar.** Ao sair do jogo o app volta com três perguntas; a última é por onde começar da próxima vez.
+5. **Decidir de novo.** Cumprido o combinado: continuar, marcar como zerado ou escolher outro.
+
+Áudios viram texto no próprio PC, com o Whisper. No primeiro uso o app baixa o modelo (264 MB); depois funciona sem internet.
+
+Fechar no X esconde o Gamediary na bandeja, perto do relógio, e ele continua percebendo os jogos da Steam. Para encerrar, use o botão direito no ícone e **Sair**. O início junto com o Windows liga e desliga na tela inicial ou nesse mesmo menu.
+
+Ao abrir, e a cada 6 horas, ele procura versão nova nas releases deste repositório e mostra um botão para atualizar.
+
+## Jogo atual no overlay da live
+
+O app grava o jogo em andamento em `%APPDATA%/br.gamediary.app/jogando.js`, no formato
+`window.gamediary = {"jogo": "Hollow Knight", "quando": 1790000000000}`. Vale a sessão aberta ou, sem ela, o jogo aberto na Steam.
+Um overlay local pode carregar esse arquivo como script. `quando` é renovado a cada 30 segundos: se parou, o app foi fechado.
+
+| Atalho | O que faz |
+| --- | --- |
+| Ctrl Alt G | Anotar algo, de qualquer lugar do Windows, com o app aberto ou na bandeja |
+| Ctrl K | Buscar em tudo |
+| Ctrl N | Nova página no diário do jogo atual |
+| Ctrl Enter | Marcar o item da checklist |
+| `[[` | Ligar a outro jogo |
+
+## Onde está cada coisa
+
+- `src-tauri/src/cofre.rs`: leitura e gravação das notas, com testes
+- `src-tauri/src/steam_local.rs`: jogos instalados e jogo aberto agora, só leitura
+- `src/lib/estado.svelte.ts`: regras da sessão e do jogo da vez
+- `src-tauri/src/voz.rs` e `src-tauri/whisper/`: fala para texto
+- `src-tauri/src/steam.rs` e `xbox.rs`: capas das lojas da Steam e do Xbox, e cor de destaque
+- `src-tauri/src/programas.rs` e `src/lib/programas.ts`: jogos de fora da Steam, pelo nome do programa aberto
+- `src-tauri/src/link.rs`: prévia dos links colados, guardada em `Previas` no diário
+- `src/lib/editor.ts`: editor de Markdown ao vivo
+- `src/lib/blocos.ts`: a nota como folha, em que foto, áudio e texto trocam de lugar
+- `src/telas/`: as telas
+
+## Testar
+
+    cd src-tauri && cargo test
+    npm run check
+    node testes/blocos.mjs
+    node testes/app.mjs <target>/debug/gamediary.exe
+    node testes/folha.mjs <target>/debug/gamediary.exe
+    node testes/calendario.mjs <target>/debug/gamediary.exe
+    node testes/links.mjs <target>/debug/gamediary.exe
+    node testes/programas.mjs <target>/debug/gamediary.exe
+    node testes/voz.mjs <target>/debug/gamediary.exe
+
+Os que recebem o executável usam o app de verdade num diário temporário e com uma Steam de mentira. Antes, gere com `npx tauri build --debug --no-bundle`.
+A compilação fica fora do OneDrive, no caminho definido em `.cargo/config.toml` (o `<target>` acima).
+
+## Refazer as imagens do README
+
+    node testes/prints.mjs <target>/release/gamediary.exe
+
+Abre o app num diário de demonstração e grava as telas em `docs/img`. Leva uns 30 segundos e precisa de internet, para as capas.
+A janela vem para a frente no fim; evite digitar enquanto roda.
+
+## Publicar uma versão
+
+1. Suba o número em `package.json`, `src-tauri/Cargo.toml` e `src-tauri/tauri.conf.json`.
+2. Gere o instalador com `TAURI_SIGNING_PRIVATE_KEY` com o caminho da chave de assinatura, que não fica no repositório.
+3. Rode `node testes/latest.mjs <target>/release/bundle/nsis` para criar o `latest.json`.
+4. Publique a release `vX.Y.Z` com o instalador, o `.sig` e o `latest.json`.
