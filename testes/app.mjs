@@ -71,6 +71,13 @@ const ate = async (f) => {
   }
   throw new Error(`não aconteceu: ${f}`)
 }
+// O que o overlay da live leria.
+const naLive = async (nome) => {
+  const le = () => JSON.parse(readFileSync(join(base, 'cfg', 'jogando.js'), 'utf8').replace('window.gamediary = ', ''))
+  for (let i = 0; i < 60 && le().jogo !== nome; i++) await new Promise((r) => setTimeout(r, 100))
+  assert.equal(le().jogo, nome)
+  assert.ok(Math.abs(Date.now() - le().quando) < 60_000)
+}
 const passo = (n) => console.log('ok', n)
 const botao = (n, o = {}) => p.getByRole('button', { name: n, ...o })
 
@@ -101,6 +108,7 @@ try {
   await botao('Jogar', { exact: true }).click()
   await p.getByRole('timer').waitFor()
   assert.equal(await p.locator('nav').count(), 0)
+  await naLive('Hollow Knight')
   await p.getByLabel('Lembrou de algo').fill('Vídeo da lore https://www.youtube.com/watch?v=lore')
   await p.keyboard.press('Enter')
   await p.getByLabel('Lembrou de algo').fill('Comprar o mapa')
@@ -117,6 +125,7 @@ try {
   await p.getByRole('timer').getByText(/^0:42:/).waitFor()
   abrirNaSteam(0)
   await p.getByText('O que aconteceu').waitFor({ timeout: 15000 })
+  await naLive('')
   passo('fechar o jogo na Steam abre o fim da sessão')
 
   await p.getByText('Em parte').click()
@@ -325,6 +334,11 @@ try {
   await foto('24-escuro-jogo')
   passo('tema claro e escuro')
 
+  // Sem sessão, vale o jogo aberto na Steam, mesmo fora do diário.
+  abrirNaSteam(1145360)
+  await naLive('Hades')
+  passo('jogo aberto aparece para o overlay')
+
   // Fecha a janela no X logo depois de digitar, antes do salvamento automático.
   await p.locator('.notas .cm-content').click()
   await p.keyboard.press('Control+End')
@@ -333,6 +347,7 @@ try {
   execFileSync('taskkill', ['/PID', String(proc.pid)])
   await Promise.race([saiu, new Promise((_, r) => setTimeout(() => r(new Error('a janela não fechou')), 8000).unref())])
   assert.match(ler('Jogos', 'Hollow Knight', 'Jogo.md'), /Alma Xamã ultima palavra$/)
+  await naLive('')
   passo('fechar a janela grava o que faltava')
 
   assert.deepEqual(erros, [])

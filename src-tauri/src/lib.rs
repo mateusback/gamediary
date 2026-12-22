@@ -10,6 +10,56 @@ use tauri::ipc::{InvokeBody, Request};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
+/// Nome do jogo sendo jogado, para o overlay da live. Vazio: nenhum.
+struct Jogando(Mutex<String>);
+
+/// O overlay carrega este arquivo como script: funciona de um HTML local, sem
+/// servidor. O horário deixa ele perceber que o Gamediary foi fechado à força.
+fn gravar_jogando(app: &AppHandle, nome: &str) -> Res<()> {
+    let quando = chrono::Utc::now().timestamp_millis();
+    let dados = serde_json::json!({ "jogo": nome, "quando": quando });
+    let p = arquivo_config(app)?.with_file_name("jogando.js");
+    gravar(&p, format!("window.gamediary = {dados}\n").as_bytes())
+}
+
+#[tauri::command(async)]
+fn jogando(app: AppHandle, estado: State<Jogando>, nome: String) -> Res<()> {
+    let mut atual = estado.0.lock().unwrap_or_else(|e| e.into_inner());
+    *atual = nome;
+    gravar_jogando(&app, &atual)
+}
+
+/// Os testes não procuram versão nova, a não ser quando é isso que testam.
+fn sem_atualizar() -> bool {
+    std::env::var_os("GAMEDIARY_CONFIG").is_some() && std::env::var_os("GAMEDIARY_ATUALIZAR").is_none()
+}
+
+#[tauri::command]
+async fn procurar_atualizacao(app: AppHandle) -> Res<Option<String>> {
+    use tauri_plugin_updater::UpdaterExt;
+    if sem_atualizar() {
+        return Ok(None);
+    }
+    let nova = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
+    Ok(nova.map(|n| n.version))
+}
+
+/// Baixa, confere a assinatura e abre o instalador, que fecha e reabre o app.
+#[tauri::command]
+async fn atualizar(app: AppHandle) -> Res<()> {
+    use tauri_plugin_updater::UpdaterExt;
+    let falha = |e: tauri_plugin_updater::Error| format!("Não consegui atualizar: {e}");
+    let Some(nova) = app.updater().map_err(falha)?.check().await.map_err(falha)? else {
+        return Ok(());
+    };
+    let instalador = nova.download(|_, _| {}, || {}).await.map_err(falha)?;
+    // O teste vai até aqui: não instala nada no PC de quem testa.
+    if std::env::var_os("GAMEDIARY_CONFIG").is_some() {
+        return Err(format!("teste: {} bytes conferidos", instalador.len()));
+    }
+    nova.install(instalador).map_err(falha)
+}
+
 /// O cadeado também põe as gravações em fila, uma de cada vez.
 struct Estado(Mutex<Cofre>);
 
@@ -277,6 +327,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, _, ev| {
@@ -302,16 +353,24 @@ pub fn run() {
             })?;
             liberar_anexos(h, &c)?;
             app.manage(Estado(Mutex::new(c)));
+            app.manage(Jogando(Mutex::new(String::new())));
+            let _ = gravar_jogando(h, "");
             // Em Rust porque o relógio da página quase para com a janela minimizada.
             let vigia = h.clone();
             std::thread::spawn(move || {
                 let mut antes = steam_local::rodando();
-                loop {
+                for volta in 1u64.. {
                     std::thread::sleep(std::time::Duration::from_secs(2));
                     let id = steam_local::rodando();
                     if id != antes {
                         antes = id;
                         let _ = vigia.emit("steam", id);
+                    }
+                    // Sinal de vida para o overlay, a cada 30 segundos.
+                    if volta % 15 == 0 {
+                        let e = vigia.state::<Jogando>();
+                        let nome = e.0.lock().unwrap_or_else(|e| e.into_inner());
+                        let _ = gravar_jogando(&vigia, &nome);
                     }
                 }
             });
@@ -326,8 +385,14 @@ pub fn run() {
             salvar_sessao, apagar, nova_tarefa, marcar_tarefa, apagar_tarefa, mover_tarefa,
             buscar, salvar_anexo, steam_buscar, steam_artes, cor_do_anexo, abrir_pasta,
             jogar_steam, trocar_pasta, focar, definir_proximo, terminar_sessao, steam_instalados,
-            steam_rodando, notificar, chamar, voz_pronta, voz_baixar, transcrever, juntar_fala
+            steam_rodando, notificar, chamar, voz_pronta, voz_baixar, transcrever, juntar_fala,
+            jogando, procurar_atualizacao, atualizar
         ])
-        .run(tauri::generate_context!())
-        .expect("erro ao abrir o Gamediary");
+        .build(tauri::generate_context!())
+        .expect("erro ao abrir o Gamediary")
+        .run(|app, ev| {
+            if let tauri::RunEvent::Exit = ev {
+                let _ = gravar_jogando(app, "");
+            }
+        });
 }

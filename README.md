@@ -7,7 +7,7 @@ As notas são arquivos Markdown comuns, então a mesma pasta abre no Obsidian.
 
     npm install
     npm run app          # abre em modo de desenvolvimento
-    npm run instalador   # gera o instalador em C:/Users/mateu/.cargo-target/gamediary/release/bundle/nsis
+    npm run instalador   # gera o instalador em <target>/release/bundle/nsis
 
 O diário fica em `Documentos/Gamediary`. Dá para trocar a pasta no rodapé da barra lateral.
 
@@ -22,6 +22,14 @@ O diário fica em `Documentos/Gamediary`. Dá para trocar a pasta no rodapé da 
 Áudios viram texto no próprio PC, com o Whisper. No primeiro uso o app baixa o modelo (264 MB); depois funciona sem internet.
 
 O Gamediary precisa estar aberto, pode ser minimizado, para perceber os jogos da Steam.
+
+Ao abrir, e a cada 6 horas, ele procura versão nova nas releases deste repositório e mostra um botão para atualizar.
+
+## Jogo atual no overlay da live
+
+O app grava o jogo em andamento em `%APPDATA%/br.gamediary.app/jogando.js`, no formato
+`window.gamediary = {"jogo": "Hollow Knight", "quando": 1790000000000}`. Vale a sessão aberta ou, sem ela, o jogo aberto na Steam.
+Um overlay local pode carregar esse arquivo como script. `quando` é renovado a cada 30 segundos: se parou, o app foi fechado.
 
 | Atalho | O que faz |
 | --- | --- |
@@ -45,8 +53,15 @@ O Gamediary precisa estar aberto, pode ser minimizado, para perceber os jogos da
 
     cd src-tauri && cargo test
     npm run check
-    node testes/app.mjs C:/Users/mateu/.cargo-target/gamediary/debug/gamediary.exe
-    node testes/voz.mjs C:/Users/mateu/.cargo-target/gamediary/debug/gamediary.exe
+    node testes/app.mjs <target>/debug/gamediary.exe
+    node testes/voz.mjs <target>/debug/gamediary.exe
 
 O último usa o app de verdade num diário temporário e com uma Steam de mentira. Antes, gere com `npx tauri build --debug --no-bundle`.
-A compilação fica fora do OneDrive, no caminho definido em `.cargo/config.toml`.
+A compilação fica fora do OneDrive, no caminho definido em `.cargo/config.toml` (o `<target>` acima).
+
+## Publicar uma versão
+
+1. Suba o número em `package.json`, `src-tauri/Cargo.toml` e `src-tauri/tauri.conf.json`.
+2. Gere o instalador com `TAURI_SIGNING_PRIVATE_KEY` com o caminho da chave de assinatura, que não fica no repositório.
+3. Rode `node testes/latest.mjs <target>/release/bundle/nsis` para criar o `latest.json`.
+4. Publique a release `vX.Y.Z` com o instalador, o `.sig` e o `latest.json`.

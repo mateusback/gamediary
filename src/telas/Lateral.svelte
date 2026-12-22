@@ -13,7 +13,7 @@
   import Square from '@lucide/svelte/icons/square'
   import { api, type Jogo } from '../lib/api'
   import {
-    anexo, app, daTela, gravarPendentes, ir, jogado, jogoDaVez, jogoDe, matiz, mudarTema, parar, recarregar, tentar,
+    anexo, app, atualizar, daTela, gravarPendentes, ir, jogado, jogoDaVez, jogoDe, matiz, mudarTema, parar, recarregar, tentar,
   } from '../lib/estado.svelte'
   import { dataCurta, duracao } from '../lib/formato'
 
@@ -127,6 +127,11 @@
     </div>
   {/if}
 
+  {#if app.versao && !app.relogio}
+    <button class="linha nova" onclick={atualizar} disabled={app.atualizando}>
+      <span>{app.atualizando ? 'Baixando' : 'Versão'} {app.versao}</span>{#if !app.atualizando}<em>Atualizar</em>{/if}
+    </button>
+  {/if}
   <div class="pe">
     <button class="icone" onclick={() => mudarTema(tema.vai)} aria-label={tema.nome} title={tema.nome}><tema.Icone size={16} /></button>
     <button class="linha" onclick={trocarPasta} title={app.bib?.pasta}>
@@ -151,6 +156,7 @@
   .linha:hover { background: color-mix(in oklch, var(--alto) 60%, transparent); color: var(--texto); }
   .ativa, .ativa:hover { background: var(--alto); color: var(--texto); }
   .linha span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nova { box-shadow: inset 0 0 0 1px var(--fio); margin-top: 8px; color: var(--texto); }
   .linha i { font-style: normal; font-size: 13px; color: var(--apagado); }
   .busca kbd { opacity: 0; transition: opacity 140ms var(--curva); }
   .busca:is(:hover, :focus-visible) kbd { opacity: 1; }

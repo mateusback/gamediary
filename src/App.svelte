@@ -15,10 +15,17 @@
   import Fim from './telas/Fim.svelte'
   import Troca from './telas/Troca.svelte'
   import {
-    app, atual, daTela, escrever, gravarPendentes, lerSteam, matiz, mudarTema, pulsar, recarregar, steamMudou,
+    app, atual, daTela, escrever, gravarPendentes, lerSteam, matiz, mudarTema, nomeJogando,
+    procurarAtualizacao, pulsar, recarregar, steamMudou, tentar,
   } from './lib/estado.svelte'
 
   mudarTema(app.tema)
+
+  const naLive = $derived(nomeJogando())
+  $effect(() => {
+    const nome = naLive
+    void tentar(() => api.jogando(nome))
+  })
 
   onMount(() => {
     void recarregar().then(async () => {
@@ -27,6 +34,8 @@
       await steamMudou(await api.steamRodando(), true)
     })
     const relogio = setInterval(pulsar, 1000)
+    void procurarAtualizacao()
+    const versoes = setInterval(procurarAtualizacao, 6 * 3600_000)
     const steam = listen<number>('steam', (e) => void steamMudou(e.payload))
     // Notas mudadas em outro editor (ou pelo OneDrive) aparecem ao voltar.
     const foco = () => void recarregar()
@@ -39,6 +48,7 @@
     })
     return () => {
       clearInterval(relogio)
+      clearInterval(versoes)
       window.removeEventListener('focus', foco)
       void captura.then((f) => f())
       void steam.then((f) => f())

@@ -66,6 +66,11 @@ export const app = $state({
   alvo: Number(localStorage.getItem(ALVO) ?? 60),
   vigiar: localStorage.getItem(VIGIAR) !== 'nao',
   instalados: [] as Instalado[],
+  /** Jogo aberto agora na Steam; zero é nenhum. */
+  rodando: 0,
+  /** Versão nova disponível. */
+  versao: null as string | null,
+  atualizando: false,
   voz: { pronta: false, baixando: null as number | null, fila: 0 },
 })
 
@@ -242,6 +247,8 @@ export async function lerSteam() {
 
 /** A Steam avisou que o jogo aberto mudou (zero: nenhum). */
 export async function steamMudou(id: number, aoAbrir = false) {
+  app.rodando = id
+  if (id && !app.instalados.some((x) => x.id === id)) void lerSteam()
   const r = app.relogio
   if (r && !r.fim && r.steam) {
     if (id === r.steam) {
@@ -279,6 +286,24 @@ export async function steamMudou(id: number, aoAbrir = false) {
     avisar(`Você abriu ${outro.nome}. O jogo da vez é ${j.nome}`)
     await api.notificar(`O jogo da vez é ${j.nome}`, texto).catch(() => {})
   }
+}
+
+/** O que aparece na live: a sessão em andamento ou o jogo aberto na Steam. */
+export function nomeJogando() {
+  const r = app.relogio
+  if (r && !r.fim) return jogoDe(r.jogo)?.nome ?? ''
+  return app.instalados.find((x) => x.id === app.rodando)?.nome ?? ''
+}
+
+export async function procurarAtualizacao() {
+  // Sem internet não é erro: tenta de novo mais tarde.
+  app.versao = await api.procurarAtualizacao().catch(() => app.versao)
+}
+export async function atualizar() {
+  if (app.atualizando || app.relogio || !(await gravarPendentes())) return
+  app.atualizando = true
+  await tentar(api.atualizar)
+  app.atualizando = false
 }
 
 export function pulsar() {
