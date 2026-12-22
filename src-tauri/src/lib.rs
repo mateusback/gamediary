@@ -1,8 +1,11 @@
 mod bandeja;
 mod cofre;
+mod link;
+mod programas;
 mod steam;
 mod steam_local;
 mod voz;
+mod xbox;
 
 use cofre::{gravar, Achado, Biblioteca, Cofre, DadosJogo, Fim, Res, SessaoAberta};
 use std::path::{Path, PathBuf};
@@ -144,6 +147,26 @@ fn steam_rodando() -> u32 {
     steam_local::rodando()
 }
 
+/// Os programas de jogo que a página pediu para vigiar, e quais estavam abertos na última volta.
+#[derive(Default)]
+struct Vigiados {
+    pedidos: Vec<String>,
+    abertos: Vec<String>,
+}
+
+/// Troca a lista vigiada e já diz quais estão abertos.
+#[tauri::command(async)]
+fn vigiar_programas(v: State<Mutex<Vigiados>>, lista: Vec<String>) -> Vec<String> {
+    let abertos = programas::abertos(&lista);
+    *v.lock().unwrap_or_else(|e| e.into_inner()) = Vigiados { pedidos: lista, abertos: abertos.clone() };
+    abertos
+}
+
+#[tauri::command(async)]
+fn programas_abertos() -> Vec<programas::Janela> {
+    programas::janelas()
+}
+
 #[tauri::command(async)]
 fn notificar(app: AppHandle, titulo: String, texto: String) -> Res<()> {
     use tauri_plugin_notification::NotificationExt;
@@ -196,6 +219,26 @@ fn salvar_anexo(e: E, request: Request<'_>) -> Res<String> {
     e.com(|c| c.salvar_anexo(&cab("x-prefixo"), &cab("x-ext"), dados))
 }
 
+/// Busca a prévia no site do link. Fora do cadeado, para não travar o diário.
+#[tauri::command(async)]
+fn buscar_previa(e: E, url: String) -> Res<link::Previa> {
+    let raiz = e.com(|c| Ok(c.raiz.clone()))?;
+    link::buscar(&raiz, &url)
+}
+
+/// As prévias já guardadas, sem internet.
+#[tauri::command(async)]
+fn previas_guardadas(e: E, urls: Vec<String>) -> Res<Vec<Option<link::Previa>>> {
+    let raiz = e.com(|c| Ok(c.raiz.clone()))?;
+    Ok(urls.iter().map(|u| link::guardada(&raiz, u)).collect())
+}
+
+#[tauri::command(async)]
+fn esquecer_previa(e: E, url: String) -> Res<()> {
+    let raiz = e.com(|c| Ok(c.raiz.clone()))?;
+    link::esquecer(&raiz, &url)
+}
+
 #[tauri::command(async)]
 fn steam_buscar(termo: String) -> Res<Vec<steam::JogoSteam>> {
     steam::buscar(&termo)
@@ -210,7 +253,21 @@ struct Artes {
 
 #[tauri::command(async)]
 fn steam_artes(e: E, id: u32) -> Res<Artes> {
-    let (capa, fundo) = steam::artes(id);
+    salvar_artes(e, &id.to_string(), steam::artes(id))
+}
+
+#[tauri::command(async)]
+fn xbox_buscar(termo: String) -> Res<Vec<xbox::JogoXbox>> {
+    xbox::buscar(&termo)
+}
+
+#[tauri::command(async)]
+fn xbox_artes(e: E, id: String) -> Res<Artes> {
+    let artes = xbox::artes(&id)?;
+    salvar_artes(e, &id, artes)
+}
+
+fn salvar_artes(e: E, id: &str, (capa, fundo): (Option<Vec<u8>>, Option<Vec<u8>>)) -> Res<Artes> {
     let cor = capa.as_deref().or(fundo.as_deref()).and_then(steam::matiz);
     let salvar = |p: &str, b: Option<Vec<u8>>| match b {
         Some(b) => e.com(|c| c.salvar_anexo(p, "jpg", &b)).map(Some),
@@ -399,6 +456,7 @@ pub fn run() {
             liberar_anexos(h, &c)?;
             app.manage(Estado(Mutex::new(c)));
             app.manage(Jogando(Mutex::new(String::new())));
+            app.manage(Mutex::new(Vigiados::default()));
             let _ = gravar_jogando(h, "");
             // Depois de atualizar, a janela aparece mesmo que o app tivesse aberto escondido.
             let nova = versao_nova(h);
@@ -416,6 +474,15 @@ pub fn run() {
                     if id != antes {
                         antes = id;
                         let _ = vigia.emit("steam", id);
+                    }
+                    {
+                        let v = vigia.state::<Mutex<Vigiados>>();
+                        let mut v = v.lock().unwrap_or_else(|e| e.into_inner());
+                        let agora = programas::abertos(&v.pedidos);
+                        if agora != v.abertos {
+                            v.abertos = agora;
+                            let _ = vigia.emit("programas", &v.abertos);
+                        }
                     }
                     // Sinal de vida para o overlay, a cada 30 segundos.
                     if volta % 15 == 0 {
@@ -438,7 +505,8 @@ pub fn run() {
             jogar_steam, trocar_pasta, focar, definir_proximo, terminar_sessao, steam_instalados,
             steam_rodando, notificar, chamar, voz_pronta, voz_baixar, transcrever, juntar_fala,
             jogando, procurar_atualizacao, atualizar, esconder, sair,
-            com_windows, mudar_com_windows
+            com_windows, mudar_com_windows, buscar_previa, previas_guardadas, esquecer_previa,
+            vigiar_programas, programas_abertos, xbox_buscar, xbox_artes
         ])
         .build(tauri::generate_context!())
         .expect("erro ao abrir o Gamediary")

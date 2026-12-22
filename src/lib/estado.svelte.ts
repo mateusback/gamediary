@@ -1,6 +1,7 @@
 import { convertFileSrc } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { dataHora, noPC } from './formato'
+import { CONHECIDOS, programasDe } from './programas'
 import { api, type Biblioteca, type Instalado, type Jogo, type Tarefa } from './api'
 
 export type Tela =
@@ -31,6 +32,9 @@ export interface Relogio {
   visto: number
   comecou: number
   steam: number | null
+  /** Jogo de fora da Steam: os programas dele, e se algum já foi visto aberto nesta sessão. */
+  programas?: string[]
+  viu?: boolean
   avisou: boolean
   fim: Rascunho | null
 }
@@ -72,6 +76,8 @@ export const app = $state({
   instalados: [] as Instalado[],
   /** Jogo aberto agora na Steam; zero é nenhum. */
   rodando: 0,
+  /** Programas de jogos de fora da Steam abertos agora. */
+  programas: [] as string[],
   /** Versão nova disponível. */
   versao: null as string | null,
   atualizando: false,
@@ -183,6 +189,10 @@ export function mudarVigia(sim: boolean) {
 /** Um jogo de console pode usar a capa da Steam sem ser aberto por ela. */
 export const pelaSteam = (j: Jogo) => (j.steam && noPC(j.plataforma) ? j.steam : null)
 
+const abertoAgora = (programas: string[] = []) => programas.some((p) => app.programas.includes(p))
+/** Se o jogo da sessão está aberto no PC. */
+const aberto = (r: Relogio) => (r.steam ? app.rodando === r.steam : abertoAgora(r.programas))
+
 function abrirRelogio(j: Jogo, jaAberto: boolean) {
   const agora = (app.agora = Date.now())
   guardarRelogio({
@@ -195,6 +205,8 @@ function abrirRelogio(j: Jogo, jaAberto: boolean) {
     visto: agora,
     comecou: agora,
     steam: jaAberto ? j.steam : pelaSteam(j),
+    programas: programasDe(j),
+    viu: abertoAgora(programasDe(j)),
     avisou: false,
     fim: null,
   })
@@ -257,10 +269,10 @@ export function descartarSessao() {
     if (app.relogio) return
     guardarRelogio(r)
     app.tela = { tipo: 'continuar' }
-    if (r.fim || !r.steam) return
+    if (r.fim || !(r.steam || r.viu)) return
     // O jogo pode ter aberto ou fechado enquanto não havia relógio.
-    if (r.desde && app.rodando !== r.steam) void parar()
-    else if (!r.desde && app.rodando === r.steam) mexer({ desde: Date.now(), visto: Date.now() })
+    if (r.desde && !aberto(r)) void parar()
+    else if (!r.desde && aberto(r)) mexer({ desde: Date.now(), visto: Date.now() })
   })
 }
 
@@ -268,53 +280,84 @@ export async function lerSteam() {
   app.instalados = await api.steamInstalados().catch(() => [])
 }
 
+/** Acompanha a sessão em andamento. Devolve se há uma, e então abrir outro jogo não muda nada. */
+async function seguirSessao(aoAbrir: boolean) {
+  const r = app.relogio
+  if (!r) return false
+  if (r.fim || !(r.steam || r.programas?.length)) return true
+  if (aberto(r)) {
+    clearTimeout(fechando)
+    fechando = 0
+    if (!r.desde || !r.viu) mexer({ desde: r.desde ?? Date.now(), visto: Date.now(), viu: true })
+  } else if (r.desde && (r.steam || r.viu)) {
+    if (aoAbrir) {
+      // O jogo fechou com o Gamediary fechado: conta só até onde ele viu.
+      mexer({ acumulado: r.acumulado + Math.max(0, r.visto - r.desde), desde: null })
+      await parar()
+    } else if (!fechando) {
+      // Alguns jogos fecham o lançador antes de abrir de verdade.
+      fechando = window.setTimeout(() => {
+        void parar().then(() => api.chamar())
+      }, 5000)
+    }
+  }
+  return true
+}
+
+async function comecarSozinho(j: Jogo) {
+  await ir({ tipo: 'continuar' })
+  if (!app.relogio) abrirRelogio(jogoDe(j.id) ?? j, true)
+}
+async function lembrarDaVez(j: Jogo, outro: string) {
+  const f = foco()!
+  const falta = Math.max(0, f.meta - f.feitas)
+  const texto = j.proximo ? `Seu próximo passo lá: ${j.proximo}` : `Faltam ${falta} do combinado`
+  avisar(`Você abriu ${outro}. O jogo da vez é ${j.nome}`)
+  await api.notificar(`O jogo da vez é ${j.nome}`, texto).catch(() => {})
+}
+
 /** A Steam avisou que o jogo aberto mudou (zero: nenhum). */
 export async function steamMudou(id: number, aoAbrir = false) {
   app.rodando = id
   if (id && !app.instalados.some((x) => x.id === id)) void lerSteam()
-  const r = app.relogio
-  if (r && !r.fim && r.steam) {
-    if (id === r.steam) {
-      clearTimeout(fechando)
-      fechando = 0
-      if (!r.desde) mexer({ desde: Date.now(), visto: Date.now() })
-    } else if (r.desde) {
-      if (aoAbrir) {
-        // O jogo fechou com o Gamediary fechado: conta só até onde ele viu.
-        mexer({ acumulado: r.acumulado + Math.max(0, r.visto - r.desde), desde: null })
-        await parar()
-      } else if (!fechando) {
-        // Alguns jogos fecham o lançador antes de abrir de verdade.
-        fechando = window.setTimeout(() => {
-          void parar().then(() => api.chamar())
-        }, 5000)
-      }
-    }
-    return
-  }
-  if (!id || r) return
+  if ((await seguirSessao(aoAbrir)) || !id) return
   const j = jogoDaVez()
   if (!j) return
-  if (j.steam === id) {
-    await ir({ tipo: 'continuar' })
-    abrirRelogio(jogoDe(j.id) ?? j, true)
-  } else if (app.vigiar) {
+  if (j.steam === id) await comecarSozinho(j)
+  else if (app.vigiar) {
     if (!app.instalados.some((x) => x.id === id)) await lerSteam()
     const outro = app.instalados.find((x) => x.id === id)
-    if (!outro) return
-    const f = foco()!
-    const falta = Math.max(0, f.meta - f.feitas)
-    const texto = j.proximo ? `Seu próximo passo lá: ${j.proximo}` : `Faltam ${falta} do combinado`
-    avisar(`Você abriu ${outro.nome}. O jogo da vez é ${j.nome}`)
-    await api.notificar(`O jogo da vez é ${j.nome}`, texto).catch(() => {})
+    if (outro) await lembrarDaVez(j, outro.nome)
   }
 }
 
-/** O que aparece na live: a sessão em andamento ou o jogo aberto na Steam. */
+/** Só estes são vigiados: os jogos do diário e os que o app já conhece. Nenhum outro programa importa. */
+export const aVigiar = () => {
+  const vistos = new Map([...(app.bib?.jogos ?? []).flatMap(programasDe), ...CONHECIDOS.flatMap((c) => c.programas)].map((p) => [p.toLowerCase(), p]))
+  return [...vistos.values()]
+}
+const nomeDoPrograma = (p: string) =>
+  app.bib?.jogos.find((j) => programasDe(j).includes(p))?.nome ?? CONHECIDOS.find((c) => c.programas.includes(p))?.nome
+
+/** Mudou quais jogos de fora da Steam estão abertos. */
+export async function programasMudaram(lista: string[], aoAbrir = false) {
+  const novos = lista.filter((p) => !app.programas.includes(p))
+  app.programas = lista
+  // Com um jogo da Steam aberto, quem manda é ela.
+  if ((await seguirSessao(aoAbrir)) || !novos.length || app.rodando) return
+  const j = jogoDaVez()
+  if (!j) return
+  const dele = programasDe(j)
+  if (novos.some((p) => dele.includes(p))) return comecarSozinho(j)
+  const outro = nomeDoPrograma(novos[0])
+  if (app.vigiar && outro && !abertoAgora(dele)) await lembrarDaVez(j, outro)
+}
+
+/** O que aparece na live: a sessão em andamento ou o jogo aberto no PC. */
 export function nomeJogando() {
   const r = app.relogio
   if (r && !r.fim) return jogoDe(r.jogo)?.nome ?? ''
-  return app.instalados.find((x) => x.id === app.rodando)?.nome ?? ''
+  return app.instalados.find((x) => x.id === app.rodando)?.nome ?? (app.programas[0] && nomeDoPrograma(app.programas[0])) ?? ''
 }
 
 export async function procurarAtualizacao() {
@@ -347,8 +390,8 @@ export async function marcar(t: Tarefa) {
 }
 
 export function dados(j: Jogo) {
-  const { nome, status, plataforma, steam, capa, fundo, cor } = j
-  return { nome, status, plataforma, steam, capa, fundo, cor }
+  const { nome, status, plataforma, steam, programa, capa, fundo, cor } = j
+  return { nome, status, plataforma, steam, programa, capa, fundo, cor }
 }
 
 export async function abrirJogoPorNome(nome: string) {

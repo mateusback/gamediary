@@ -145,6 +145,8 @@ pub struct Jogo {
     pub status: String,
     pub plataforma: Option<String>,
     pub steam: Option<u32>,
+    /// Programa do jogo no Windows, para os de fora da Steam.
+    pub programa: Option<String>,
     pub capa: Option<String>,
     pub fundo: Option<String>,
     pub cor: Option<u16>,
@@ -213,6 +215,7 @@ pub struct DadosJogo {
     pub status: Option<String>,
     pub plataforma: Option<String>,
     pub steam: Option<u32>,
+    pub programa: Option<String>,
     pub capa: Option<String>,
     pub fundo: Option<String>,
     pub cor: Option<u16>,
@@ -537,6 +540,7 @@ impl Cofre {
             status: doc.get("status").unwrap_or_else(|| "jogando".into()),
             plataforma: doc.get("plataforma"),
             steam: doc.get("steam").and_then(|s| s.parse().ok()),
+            programa: doc.get("programa"),
             capa: doc.get("capa"),
             fundo: doc.get("fundo"),
             cor: doc.get("cor").and_then(|s| s.parse().ok()),
@@ -917,6 +921,7 @@ fn aplicar(doc: &mut Doc, d: &DadosJogo) {
     doc.set("status", Some(d.status.as_deref().unwrap_or("jogando")));
     doc.set("plataforma", d.plataforma.as_deref());
     doc.set("steam", d.steam.map(|s| s.to_string()).as_deref());
+    doc.set("programa", d.programa.as_deref());
     doc.set("capa", d.capa.as_deref());
     doc.set("fundo", d.fundo.as_deref());
     doc.set("cor", d.cor.map(|c| c.to_string()).as_deref());

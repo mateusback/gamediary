@@ -45,7 +45,9 @@ Um overlay local pode carregar esse arquivo como script. `quando` é renovado a 
 - `src-tauri/src/steam_local.rs`: jogos instalados e jogo aberto agora, só leitura
 - `src/lib/estado.svelte.ts`: regras da sessão e do jogo da vez
 - `src-tauri/src/voz.rs` e `src-tauri/whisper/`: fala para texto
-- `src-tauri/src/steam.rs`: capas da Steam e cor de destaque
+- `src-tauri/src/steam.rs` e `xbox.rs`: capas das lojas da Steam e do Xbox, e cor de destaque
+- `src-tauri/src/programas.rs` e `src/lib/programas.ts`: jogos de fora da Steam, pelo nome do programa aberto
+- `src-tauri/src/link.rs`: prévia dos links colados, guardada em `Previas` no diário
 - `src/lib/editor.ts`: editor de Markdown ao vivo
 - `src/lib/blocos.ts`: a nota como folha, em que foto, áudio e texto trocam de lugar
 - `src/telas/`: as telas
@@ -58,6 +60,8 @@ Um overlay local pode carregar esse arquivo como script. `quando` é renovado a 
     node testes/app.mjs <target>/debug/gamediary.exe
     node testes/folha.mjs <target>/debug/gamediary.exe
     node testes/calendario.mjs <target>/debug/gamediary.exe
+    node testes/links.mjs <target>/debug/gamediary.exe
+    node testes/programas.mjs <target>/debug/gamediary.exe
     node testes/voz.mjs <target>/debug/gamediary.exe
 
 Os que recebem o executável usam o app de verdade num diário temporário e com uma Steam de mentira. Antes, gere com `npx tauri build --debug --no-bundle`.

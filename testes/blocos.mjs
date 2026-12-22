@@ -1,7 +1,7 @@
 // Regras da folha, sem abrir o app: node testes/blocos.mjs
 import assert from 'node:assert/strict'
 import { EditorState, Text } from '@codemirror/state'
-import { blocos, folha, moverBloco, ondeEntra } from '../src/lib/blocos.ts'
+import { blocos, cartoes, colarBlocos, folha, moverBloco, ondeEntra } from '../src/lib/blocos.ts'
 
 // `|` é o cursor.
 const entra = (t) => {
@@ -44,4 +44,19 @@ assert.equal(digita('![[1]]', 0, 0, 'X'), 'X|\n![[1]]')
 assert.equal(digita('![[1]]\nB', 0, 6, 'Z'), '![[1]]\nZ|\nB')
 assert.equal(digita('![[1]]', 0, 6, '\n'), '![[1]]\n|')
 assert.equal(digita('texto', 2, 2, 'X'), 'teX|xto')
+// Link com cartão se comporta como foto; sem cartão, é texto.
+const u = 'https://a.b/c'
+assert.equal(digita(u, 13, 13, 'X'), `${u}X|`)
+const cola = (t, pos) => {
+  let state = doc(t, { anchor: pos })
+  const v = { get state() { return state }, dispatch(x) { state = state.update(x).state } }
+  return colarBlocos(v, u) && `${state.sliceDoc(0, state.selection.main.head)}|${state.sliceDoc(state.selection.main.head)}`
+}
+assert.equal(cola('', 0), `${u}\n|`)
+assert.equal(cola('veja ', 5), false)
+cartoes.set(u, {})
+assert.equal(digita(u, 13, 13, 'X'), `${u}\nX|`)
+assert.equal(digita(u, 0, 13, 'X'), `${u}\nX|`)
+assert.equal(cola('veja ', 5), false)
+assert.equal(digita(`veja ${u}`, 18, 18, 'X'), `veja ${u}X|`)
 console.log('ok regras da folha')

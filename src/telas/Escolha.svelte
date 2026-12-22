@@ -107,7 +107,7 @@
         await api.editarJogo(id, { ...dados(j), status: 'jogando' })
       } else {
         const a = await api.steamArtes(o.steam!)
-        id = await api.criarJogo({ nome: o.nome, status: 'jogando', plataforma: 'PC', steam: o.steam, ...a })
+        id = await api.criarJogo({ nome: o.nome, status: 'jogando', plataforma: 'PC', steam: o.steam, programa: null, ...a })
       }
       await api.definirProximo(id, passo)
       await api.focar(id, meta)

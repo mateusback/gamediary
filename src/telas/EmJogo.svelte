@@ -24,7 +24,7 @@
       <p class="tempo num" role="timer">{hora}</p>
       {#if r.alvo}<div class="barra" style:--p={parte}><i></i></div>{/if}
       <p class="meta">
-        {parte >= 1 ? 'Deu o tempo. Ache um bom ponto de parada' : r.steam ? 'Quando você fechar o jogo, eu volto' : 'Pode minimizar, o tempo continua contando'}
+        {parte >= 1 ? 'Deu o tempo. Ache um bom ponto de parada' : r.steam || r.viu ? 'Quando você fechar o jogo, eu volto' : 'Pode minimizar, o tempo continua contando'}
       </p>
     {:else}
       <p class="meta">Esperando a Steam abrir o jogo. O tempo só conta com ele aberto</p>

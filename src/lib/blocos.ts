@@ -1,11 +1,16 @@
-// A nota como folha: cada linha é um bloco, e foto e áudio têm sempre a linha só para eles.
+// A nota como folha: cada linha é um bloco, e foto, áudio e cartão de link têm sempre a linha só para eles.
 import { isolateHistory } from '@codemirror/commands'
 import {
   type EditorState, type Extension, EditorState as Estado, Prec, StateEffect, StateField, type Text, type TransactionSpec,
 } from '@codemirror/state'
 import { Decoration, EditorView, keymap, ViewPlugin, WidgetType } from '@codemirror/view'
+import type { Previa } from './api'
 
-export const ANEXO = /^\s*!\[\[[^\]]+\]\]\s*$/
+const ANEXO = /^\s*!\[\[[^\]]+\]\]\s*$/
+export const LINK = /^\s*https?:\/\/[^\s<>]+\s*$/
+/** Links que têm prévia. Sozinhos na linha, viram cartão; no arquivo continuam sendo só o link. */
+export const cartoes = new Map<string, Previa>()
+export const ehAnexo = (linha: string) => ANEXO.test(linha) || cartoes.has(linha.trim())
 const ITEM = /^(\s*)(?:[-*+]|\d+[.)])\s/
 const ESTRUTURA = /^\s*(?:#{1,6}\s|>|[-*+]\s|\d+[.)]\s)/
 const so = isolateHistory.of('full')
@@ -64,7 +69,7 @@ export function moverBloco(state: EditorState, i: number, j: number): Transactio
   }
   const { anchor, head, from, to } = state.selection.main
   const dentro = from >= bs[i].de && to <= bs[i].ate
-  const inteiro = ANEXO.test(state.sliceDoc(bs[i].de, bs[i].ate)) ? novo + bs[i].ate - bs[i].de : novo
+  const inteiro = ehAnexo(state.sliceDoc(bs[i].de, bs[i].ate)) ? novo + bs[i].ate - bs[i].de : novo
   return {
     changes: { from: bs[a].de, to: bs[b].ate, insert },
     selection: dentro ? { anchor: anchor - bs[i].de + novo, head: head - bs[i].de + novo } : { anchor: novo, head: inteiro },
@@ -88,7 +93,7 @@ export function ondeEntra(doc: Text, pos: number, marca: string) {
   const antes = l.text.slice(0, pos - l.from)
   const depois = l.text.slice(pos - l.from)
   if (!antes.trim()) return em(l.from, l.from, `${marca}\n`)
-  if (!depois.trim() || ESTRUTURA.test(l.text) || ANEXO.test(l.text)) {
+  if (!depois.trim() || ESTRUTURA.test(l.text) || ehAnexo(l.text)) {
     const vaga = l.number < doc.lines && !doc.line(l.number + 1).text.trim()
     return vaga ? em(l.to, l.to, `\n${marca}`, l.to + marca.length + 2) : em(l.to, l.to, `\n${marca}\n`)
   }
@@ -164,7 +169,7 @@ const linhaPropria = Estado.transactionFilter.of((tr) => {
   if (trocas.length !== 1 || !trocas[0].texto) return tr
   const { a, b, texto } = trocas[0]
   const l = tr.startState.doc.lineAt(a)
-  if (!ANEXO.test(l.text) || b > l.to) return tr
+  if (!ehAnexo(l.text) || b > l.to) return tr
   const por = (from: number, insert: string, anchor: number) => ({
     changes: { from, insert }, selection: { anchor }, scrollIntoView: true, userEvent: 'input.type',
   })
@@ -175,44 +180,46 @@ const linhaPropria = Estado.transactionFilter.of((tr) => {
   return tr
 })
 
-/** Editores no meio de um acento ou ditado junto de um anexo; o valor é o anexo que estava marcado. */
-const compondo = new WeakMap<EditorView, string>()
+/** Editores no meio de um acento ou ditado junto de um anexo: o texto dele, e se estava marcado. */
+const compondo = new WeakMap<EditorView, { anexo: string; marcado: boolean }>()
 const separar = EditorView.domEventHandlers({
   compositionstart(_, v) {
     const { from, to, head } = v.state.selection.main
     const l = v.state.doc.lineAt(head)
-    if (ANEXO.test(l.text)) compondo.set(v, from <= l.from && to >= l.to ? l.text : '')
+    if (ehAnexo(l.text)) compondo.set(v, { anexo: l.text.trim(), marcado: from <= l.from && to >= l.to })
   },
   compositionend(_, v) {
-    const marcado = compondo.get(v)
-    if (marcado === undefined) return
+    const c = compondo.get(v)
+    if (!c) return
     compondo.delete(v)
     // Mudar algo antes do fim cancelaria a composição.
     setTimeout(() => {
       if (!v.dom.isConnected) return
-      const l = v.state.doc.lineAt(v.state.selection.main.head)
-      if (marcado && !l.text.includes(marcado)) {
+      const { head } = v.state.selection.main
+      const l = v.state.doc.lineAt(head)
+      const i = l.text.indexOf(c.anexo)
+      if (i < 0) {
+        if (!c.marcado) return
         // A letra entrou no lugar da foto marcada: a foto volta, acima dela.
-        const { head } = v.state.selection.main
-        const insert = `${marcado}\n`
+        const insert = `${c.anexo}\n`
         return v.dispatch({ changes: { from: l.from, insert }, selection: { anchor: head + insert.length } })
       }
-      const m = l.text.match(/^(.*?)(!\[\[[^\]]+\]\])(.*)$/)
-      if (!m || (!m[1].trim() && !m[3].trim())) return
-      const meio = l.from + m[1].length + (m[1].trim() ? 0 : m[2].length)
-      const { head } = v.state.selection.main
-      v.dispatch({ changes: { from: meio, insert: '\n' }, selection: { anchor: m[1].trim() ? head : head + 1 } })
+      const antes = l.text.slice(0, i).trim()
+      const fim = i + c.anexo.length
+      if (!antes && !l.text.slice(fim).trim()) return
+      v.dispatch({ changes: { from: l.from + (antes ? i : fim), insert: '\n' }, selection: { anchor: antes ? head : head + 1 } })
     }, 30)
   },
 })
 
-/** Texto colado que traz foto ou áudio: cada um continua na linha dele. */
+/** Texto colado que traz foto ou áudio: cada um continua na linha dele. Um link sozinho, só se a linha estiver vazia. */
 export function colarBlocos(v: EditorView, texto: string) {
   const t = texto.replace(/\r\n?/g, '\n').replace(/^\n+|\n+$/g, '')
-  if (!t.split('\n').some((l) => ANEXO.test(l))) return false
   const { from, to, empty } = v.state.selection.main
   const l = v.state.doc.lineAt(from)
-  if (!empty && !(from === l.from && to === l.to && ANEXO.test(l.text))) v.dispatch(v.state.replaceSelection(''))
+  const link = LINK.test(t) && empty && !l.text.trim()
+  if (!link && !t.split('\n').some((x) => ANEXO.test(x))) return false
+  if (!empty && !(from === l.from && to === l.to && ehAnexo(l.text))) v.dispatch(v.state.replaceSelection(''))
   const { changes, cursor } = ondeEntra(v.state.doc, v.state.selection.main.head, t)
   v.dispatch({ changes, selection: { anchor: cursor }, scrollIntoView: true, userEvent: 'paste' })
   return true
@@ -224,7 +231,7 @@ export function escreverPerto(v: EditorView, pos: number, acima: boolean) {
   const l = doc.lineAt(pos)
   const n = l.number + (acima ? -1 : 1)
   const vizinha = n >= 1 && n <= doc.lines ? doc.line(n) : null
-  if (vizinha && !ANEXO.test(vizinha.text))
+  if (vizinha && !ehAnexo(vizinha.text))
     v.dispatch({ selection: { anchor: acima ? vizinha.to : vizinha.from }, scrollIntoView: true })
   else
     v.dispatch({
@@ -253,17 +260,17 @@ const apagar = (tras: boolean) => (v: EditorView) => {
   const { from, to, empty } = selection.main
   const l = doc.lineAt(from)
   if (!empty) {
-    if (!ANEXO.test(l.text) || from !== l.from || to !== l.to) return false
+    if (!ehAnexo(l.text) || from !== l.from || to !== l.to) return false
     tirarLinha(v, from)
     return true
   }
-  const nela = ANEXO.test(l.text)
+  const nela = ehAnexo(l.text)
   if (nela && from === (tras ? l.to : l.from)) return selecionar(v, from), true
   if (from !== (tras ? l.from : l.to)) return false
   const n = l.number + (tras ? -1 : 1)
   if (n < 1 || n > doc.lines) return false
   const vizinha = doc.line(n)
-  if (ANEXO.test(vizinha.text)) return selecionar(v, vizinha.from), true
+  if (ehAnexo(vizinha.text)) return selecionar(v, vizinha.from), true
   if (!nela || !vizinha.text) return false
   v.dispatch({ selection: { anchor: tras ? vizinha.to : vizinha.from } })
   return true

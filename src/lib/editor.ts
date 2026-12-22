@@ -2,7 +2,7 @@ import { autocompletion, type CompletionContext } from '@codemirror/autocomplete
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
 import { HighlightStyle, syntaxHighlighting, syntaxTree } from '@codemirror/language'
-import { EditorState, Facet, Prec, type Range } from '@codemirror/state'
+import { EditorState, Facet, Prec, type Range, StateEffect } from '@codemirror/state'
 import {
   Decoration, type DecorationSet, drawSelection, EditorView, keymap, placeholder, ViewPlugin,
   type ViewUpdate, WidgetType,
@@ -10,9 +10,9 @@ import {
 import { tags as t } from '@lezer/highlight'
 import { untrack } from 'svelte'
 import { openUrl } from '@tauri-apps/plugin-opener'
-import { api } from './api'
+import { api, type Previa } from './api'
 import { criarTocador } from './audio'
-import { ANEXO, blocoEm, colarBlocos, escreverPerto, folha, mover, ocupar, pegar, reservar, selecionar, soltar, tirarLinha } from './blocos'
+import { blocoEm, cartoes, colarBlocos, ehAnexo, escreverPerto, folha, LINK, mover, ocupar, pegar, reservar, selecionar, soltar, tirarLinha } from './blocos'
 import { abrirJogoPorNome, anexo, app, avisar, tentar } from './estado.svelte'
 import { dataCurta, diaISO } from './formato'
 import { falando, rotuloVoz, transcrever } from './voz'
@@ -33,6 +33,57 @@ const opcoes = Facet.define<Opcoes, Opcoes>({ combine: (l) => l[0] })
 const SOBE = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 13V3M4 7l4-4 4 4"/></svg>'
 const DESCE = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3v10M4 9l4 4 4-4"/></svg>'
 
+/** O que foto, áudio e cartão de link têm em comum: mover, tirar e escrever em volta. */
+function moldura(view: EditorView, caixa: HTMLElement, oque: string, nota = '') {
+  const onde = () => view.posAtDOM(caixa)
+  const botoes = document.createElement('span')
+  botoes.className = 'cm-botoes'
+  // Mover e tirar têm teclas próprias; o Tab só para no que não tem.
+  const criar = (texto: string, titulo: string, f: () => void) => {
+    const x = document.createElement('button')
+    x.type = 'button'
+    x.className = 'cm-tirar'
+    x.tabIndex = -1
+    if (texto.startsWith('<')) {
+      x.innerHTML = texto
+      x.setAttribute('aria-label', titulo)
+    } else x.textContent = texto
+    x.title = titulo
+    x.onclick = f
+    return x
+  }
+  const andar = (n: number) => () => {
+    const i = blocoEm(view.state.doc, onde())
+    if (mover(view, i, i + n)) view.focus()
+  }
+  const sobe = criar(SOBE, `Subir ${oque.slice(2)}`, andar(-1))
+  botoes.append(sobe, criar(DESCE, `Descer ${oque.slice(2)}`, andar(1)), criar('Tirar', `Tira ${oque} da nota${nota}`, () => {
+    const de = onde()
+    const linha = view.state.doc.lineAt(de)
+    if (ehAnexo(linha.text)) return tirarLinha(view, de)
+    const m = linha.text.slice(de - linha.from).match(/^!\[\[[^\]]+\]\]/)
+    if (m) view.dispatch({ changes: { from: de, to: de + m[0].length } })
+    view.focus()
+  }))
+  caixa.append(botoes)
+  for (const acima of [true, false]) {
+    const vao = document.createElement('span')
+    vao.className = `cm-vao ${acima ? 'acima' : 'abaixo'}`
+    vao.title = acima ? 'Escrever acima' : 'Escrever abaixo'
+    vao.onclick = () => escreverPerto(view, onde(), acima)
+    caixa.append(vao)
+  }
+  return {
+    onde,
+    /** Um botão a mais, antes dos outros. */
+    botao: (texto: string, titulo: string, f: () => void) => {
+      const x = criar(texto, titulo, f)
+      sobe.before(x)
+      return x
+    },
+  }
+}
+
 class Anexo extends WidgetType {
   readonly nome: string
   constructor(readonly ref: string) {
@@ -46,28 +97,11 @@ class Anexo extends WidgetType {
     const caixa = document.createElement('span')
     caixa.className = 'cm-anexo'
     const eAudio = AUDIO.test(this.nome)
-    const oque = eAudio ? 'áudio' : 'foto'
-    const onde = () => view.posAtDOM(caixa)
-    const botoes = document.createElement('span')
-    botoes.className = 'cm-botoes'
-    // Mover e tirar têm teclas próprias; o Tab para só no que não tem.
-    const botao = (texto: string, titulo: string, f: (b: HTMLButtonElement) => void) => {
-      const x = document.createElement('button')
-      x.type = 'button'
-      x.className = 'cm-tirar'
-      if (!eAudio || texto !== rotuloVoz()) x.tabIndex = -1
-      if (texto.startsWith('<')) x.innerHTML = texto
-      else x.textContent = texto
-      x.title = titulo
-      if (texto.startsWith('<')) x.setAttribute('aria-label', titulo)
-      x.onclick = () => f(x)
-      botoes.append(x)
-      return x
-    }
+    const { botao, onde } = moldura(view, caixa, eAudio ? 'o áudio' : 'a foto', '. O arquivo continua na pasta Anexos')
     if (eAudio) {
       const { el, parar } = criarTocador(anexo(this.nome))
       ;(caixa as HTMLElement & { parar?: () => void }).parar = parar
-      caixa.append(el)
+      caixa.prepend(el)
       const v = botao(rotuloVoz(), 'Escreve o que foi dito logo abaixo do áudio', () => {
         v.disabled = true
         void view.state.facet(opcoes).falar(this.nome).finally(() => {
@@ -75,6 +109,7 @@ class Anexo extends WidgetType {
           v.textContent = rotuloVoz()
         })
       })
+      v.tabIndex = 0
     } else {
       const img = document.createElement('img')
       img.alt = `Foto ${this.nome}`
@@ -93,29 +128,7 @@ class Anexo extends WidgetType {
       img.onpointerdown = (e) => pegar(view, e, onde())
       img.onmousedown = (e) => e.preventDefault()
       img.src = anexo(this.nome)
-      caixa.append(img)
-    }
-    const andar = (n: number) => () => {
-      const i = blocoEm(view.state.doc, onde())
-      if (mover(view, i, i + n)) view.focus()
-    }
-    botao(SOBE, `Subir ${oque}`, andar(-1))
-    botao(DESCE, `Descer ${oque}`, andar(1))
-    botao('Tirar', `Tira ${eAudio ? 'o áudio' : 'a foto'} da nota. O arquivo continua na pasta Anexos`, () => {
-      const de = onde()
-      const linha = view.state.doc.lineAt(de)
-      if (ANEXO.test(linha.text)) return tirarLinha(view, de)
-      const m = linha.text.slice(de - linha.from).match(/^!\[\[[^\]]+\]\]/)
-      if (m) view.dispatch({ changes: { from: de, to: de + m[0].length } })
-      view.focus()
-    })
-    caixa.append(botoes)
-    for (const acima of [true, false]) {
-      const vao = document.createElement('span')
-      vao.className = `cm-vao ${acima ? 'acima' : 'abaixo'}`
-      vao.title = acima ? 'Escrever acima' : 'Escrever abaixo'
-      vao.onclick = () => escreverPerto(view, onde(), acima)
-      caixa.append(vao)
+      caixa.prepend(img)
     }
     return caixa
   }
@@ -127,6 +140,149 @@ class Anexo extends WidgetType {
     return !/^(drag|drop)/.test(e.type)
   }
 }
+
+// ------------------------------------------------------------------------ links
+
+const abrir = (url: string) => void tentar(() => openUrl(url))
+const editores = new Set<EditorView>()
+const redesenhar = StateEffect.define<null>()
+const avisarEditores = () => editores.forEach((v) => v.dispatch({ effects: redesenhar.of(null) }))
+/** Links que já se sabe se têm prévia guardada, e os que estão sendo buscados agora. */
+const vistos = new Set<string>()
+const buscando = new Set<string>()
+
+/** Acessa o site, só porque a pessoa colou ou pediu. */
+async function buscarPrevia(url: string) {
+  if (cartoes.has(url) || buscando.has(url)) return
+  buscando.add(url)
+  avisarEditores()
+  try {
+    cartoes.set(url, await api.buscarPrevia(url))
+  } finally {
+    buscando.delete(url)
+    vistos.add(url)
+    avisarEditores()
+  }
+}
+
+class CartaoLink extends WidgetType {
+  constructor(readonly url: string, readonly p: Previa) {
+    super()
+  }
+  eq(o: CartaoLink) {
+    return o.p === this.p && o.url === this.url
+  }
+  toDOM(view: EditorView) {
+    const caixa = document.createElement('span')
+    caixa.className = 'cm-anexo cm-link'
+    const { botao, onde } = moldura(view, caixa, 'o link')
+    botao('Só o link', 'Troca o cartão pelo link escrito', () => {
+      void tentar(async () => {
+        await api.esquecerPrevia(this.url)
+        cartoes.delete(this.url)
+        avisarEditores()
+        view.focus()
+      })
+    })
+    const c = document.createElement('span')
+    c.className = 'cartao-link'
+    c.setAttribute('role', 'link')
+    c.setAttribute('aria-label', `${this.p.titulo}, ${this.p.site}`)
+    c.tabIndex = 0
+    c.title = this.url
+    if (this.p.imagem) {
+      const quadro = document.createElement('span')
+      quadro.className = this.p.video ? 'arte video' : 'arte'
+      const img = document.createElement('img')
+      img.alt = ''
+      img.draggable = false
+      img.src = this.p.imagem
+      quadro.append(img)
+      c.append(quadro)
+    }
+    const textos = document.createElement('span')
+    textos.className = 'textos'
+    textos.append(new Texto(this.p.titulo, 'titulo').toDOM(), new Texto(this.p.site, 'site').toDOM())
+    c.append(textos)
+    // Um clique abre; segurar e puxar muda de lugar, como na foto.
+    let y = 0
+    c.onpointerdown = (e) => {
+      y = e.clientY
+      pegar(view, e, onde())
+    }
+    c.onmousedown = (e) => e.preventDefault()
+    c.onclick = (e) => {
+      if (Math.abs(e.clientY - y) < 6) abrir(this.url)
+    }
+    c.onkeydown = (e) => {
+      if (e.key === 'Enter') abrir(this.url)
+    }
+    caixa.prepend(c)
+    return caixa
+  }
+  ignoreEvent(e: Event) {
+    return !/^(drag|drop)/.test(e.type)
+  }
+}
+
+class PedirPrevia extends WidgetType {
+  constructor(readonly url: string, readonly indo: boolean) {
+    super()
+  }
+  eq(o: PedirPrevia) {
+    return o.url === this.url && o.indo === this.indo
+  }
+  toDOM() {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.className = 'cm-previa'
+    b.disabled = this.indo
+    b.textContent = this.indo ? 'Buscando prévia' : 'Mostrar prévia'
+    b.onmousedown = (e) => e.preventDefault()
+    b.onclick = () => void tentar(() => buscarPrevia(this.url))
+    return b
+  }
+  ignoreEvent() {
+    return true
+  }
+}
+
+/** Procura no diário as prévias dos links da nota. Nunca acessa a internet. */
+const previas = ViewPlugin.fromClass(
+  class {
+    espera = 0
+    constructor(readonly v: EditorView) {
+      editores.add(v)
+      this.olhar(0)
+    }
+    update(u: ViewUpdate) {
+      if (u.docChanged) this.olhar(400)
+    }
+    destroy() {
+      editores.delete(this.v)
+      clearTimeout(this.espera)
+    }
+    olhar(ms: number) {
+      clearTimeout(this.espera)
+      this.espera = window.setTimeout(async () => {
+        const urls = new Set<string>()
+        for (const l of this.v.state.doc.iterLines()) {
+          const u = l.trim()
+          if (LINK.test(u) && !vistos.has(u) && !cartoes.has(u)) urls.add(u)
+        }
+        if (!urls.size) return
+        const lista = [...urls]
+        const achadas = await api.previasGuardadas(lista).catch(() => null)
+        if (!achadas) return
+        lista.forEach((u, i) => {
+          vistos.add(u)
+          if (achadas[i]) cartoes.set(u, achadas[i])
+        })
+        avisarEditores()
+      }, ms)
+    }
+  },
+)
 
 /** Põe o texto falado logo abaixo do áudio, onde quer que ele esteja agora. */
 export function porFala(view: EditorView, nome: string, texto: string) {
@@ -230,6 +386,21 @@ function decorar(view: EditorView): { deco: DecorationSet; atomos: DecorationSet
 
     for (let pos = from; pos <= to; ) {
       const l = doc.lineAt(pos)
+      const url = l.text.trim()
+      const soLink = LINK.test(url) && !emCodigo(l.from)
+      const p = soLink && cartoes.get(url)
+      if (p) {
+        const w = Decoration.replace({ widget: new CartaoLink(url, p) }).range(l.from, l.to)
+        d.push(w)
+        atomos.push(w)
+        tomados.push([l.from, l.to])
+        const { from: x, to: y } = state.selection.main
+        if (x <= l.from && y >= l.to) d.push(Decoration.line({ class: 'cm-marcada' }).range(l.from))
+        pos = l.to + 1
+        continue
+      }
+      if (soLink && (buscando.has(url) || vistos.has(url)))
+        d.push(Decoration.widget({ widget: new PedirPrevia(url, buscando.has(url)), side: 1 }).range(l.to))
       for (const m of l.text.matchAll(/(!?)\[\[([^\]]+)\]\]|https?:\/\/[^\s)>\]]+/g)) {
         const a = l.from + m.index
         const b = a + m[0].length
@@ -319,6 +490,7 @@ const aoVivo = ViewPlugin.fromClass(
     }
     update(u: ViewUpdate) {
       if (
+        u.transactions.some((t) => t.effects.some((e) => e.is(redesenhar))) ||
         u.docChanged || u.viewportChanged || u.selectionSet || u.focusChanged ||
         syntaxTree(u.startState) !== syntaxTree(u.state)
       )
@@ -399,7 +571,7 @@ export function anexarArquivos(v: EditorView, arquivos: Iterable<File>, pos?: nu
 export function inserirChecklist(v: EditorView) {
   const l = v.state.doc.lineAt(v.state.selection.main.head)
   if (/^\s*[-*+] \[.\]/.test(l.text)) return v.focus()
-  if (ANEXO.test(l.text)) {
+  if (ehAnexo(l.text)) {
     v.dispatch({ changes: { from: l.to, insert: '\n- [ ] ' }, selection: { anchor: l.to + 7 } })
     return v.focus()
   }
@@ -409,6 +581,12 @@ export function inserirChecklist(v: EditorView) {
     selection: { anchor: l.to - recuo + 6 },
   })
   v.focus()
+}
+
+/** Se o link ficou numa linha só dele. No meio de uma frase, continua sendo link. */
+function sozinho(v: EditorView, url: string) {
+  for (const l of v.state.doc.iterLines()) if (l.trim() === url) return true
+  return false
 }
 
 export function criarEditor(alvo: HTMLElement, texto: string, dica: string, mudou: (t: string) => void, op: Opcoes) {
@@ -433,6 +611,7 @@ export function criarEditor(alvo: HTMLElement, texto: string, dica: string, mudo
         markdown({ base: markdownLanguage }),
         syntaxHighlighting(cores),
         aoVivo,
+        previas,
         autocompletion({ override: [completarJogo], icons: false }),
         keymap.of([
           { key: 'Mod-b', run: envolver('**') },
@@ -448,6 +627,11 @@ export function criarEditor(alvo: HTMLElement, texto: string, dica: string, mudo
             const fs = [...(e.clipboardData?.files ?? [])]
             // Do Word e do Excel vêm o texto e um retrato dele: vale o texto.
             const texto = e.clipboardData?.getData('text/plain')
+            // Os sites são acessados só aqui, na hora de colar, e poucos por vez.
+            const links = (texto ?? '').split(/\r?\n/).map((l) => l.trim()).filter((l) => LINK.test(l))
+            if (links.length) setTimeout(() => {
+              for (const u of new Set(links.slice(0, 5))) if (sozinho(v, u)) void buscarPrevia(u).catch(() => {})
+            })
             if (texto && colarBlocos(v, texto)) return e.preventDefault(), true
             if (!fs.length || texto) return false
             e.preventDefault()
@@ -466,7 +650,7 @@ export function criarEditor(alvo: HTMLElement, texto: string, dica: string, mudo
             const el = (e.target as HTMLElement).closest<HTMLElement>('.cm-elo')
             if (!el || e.button !== 0) return false
             e.preventDefault()
-            if (el.dataset.url) void tentar(() => openUrl(el.dataset.url!))
+            if (el.dataset.url) abrir(el.dataset.url)
             else if (el.dataset.jogo && !guardar) void abrirJogoPorNome(el.dataset.jogo)
             return true
           },

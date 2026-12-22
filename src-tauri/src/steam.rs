@@ -12,17 +12,17 @@ pub struct JogoSteam {
     pub miniatura: String,
 }
 
-fn agente() -> ureq::Agent {
+pub fn agente() -> ureq::Agent {
     ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(15)))
         .build()
         .into()
 }
 
-fn json(req: ureq::RequestBuilder<ureq::typestate::WithoutBody>) -> Res<Value> {
+pub fn json(req: ureq::RequestBuilder<ureq::typestate::WithoutBody>) -> Res<Value> {
     req.call()
         .and_then(|mut r| r.body_mut().read_json::<Value>())
-        .map_err(|_| "A Steam não respondeu. Confira a internet e tente de novo".to_string())
+        .map_err(|_| "A loja não respondeu. Confira a internet e tente de novo".to_string())
 }
 
 pub fn buscar(termo: &str) -> Res<Vec<JogoSteam>> {
@@ -48,7 +48,7 @@ pub fn buscar(termo: &str) -> Res<Vec<JogoSteam>> {
         .collect())
 }
 
-fn baixar(url: &str) -> Option<Vec<u8>> {
+pub fn baixar(url: &str) -> Option<Vec<u8>> {
     let mut r = agente().get(url).call().ok()?;
     let b = r.body_mut().with_config().limit(15 * 1024 * 1024).read_to_vec().ok()?;
     image::guess_format(&b).ok().map(|_| b)

@@ -1214,8 +1214,9 @@ dependencies = [
 
 [[package]]
 name = "gamediary"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
+ "base64 0.23.1",
  "chrono",
  "image",
  "percent-encoding",
@@ -1233,6 +1234,7 @@ dependencies = [
  "tempfile",
  "trash",
  "ureq",
+ "windows-sys 0.61.2",
  "winreg 0.55.0",
 ]
 

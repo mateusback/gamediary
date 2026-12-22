@@ -27,6 +27,8 @@ export interface DadosJogo {
   status: string
   plataforma: string | null
   steam: number | null
+  /** Programa do jogo no Windows, para os de fora da Steam. */
+  programa: string | null
   capa: string | null
   fundo: string | null
   cor: number | null
@@ -79,10 +81,33 @@ export interface Achado {
   titulo: string
   trecho: string
 }
+export interface Artes {
+  capa: string | null
+  fundo: string | null
+  cor: number | null
+}
+/** Da loja do Xbox, para jogos que não estão na Steam. */
+export interface JogoXbox {
+  id: string
+  nome: string
+  miniatura: string
+}
 export interface JogoSteam {
   id: number
   nome: string
   miniatura: string
+}
+
+export interface Janela {
+  programa: string
+  titulo: string
+}
+export interface Previa {
+  url: string
+  titulo: string
+  site: string
+  imagem: string | null
+  video: boolean
 }
 
 const ref = ({ arquivo, linha, bruto }: Tarefa) => ({ arquivo, linha, bruto })
@@ -107,6 +132,8 @@ export const api = {
   terminarSessao: (jogo: string, fim: Fim) => invoke<string>('terminar_sessao', { jogo, fim }),
   steamInstalados: () => invoke<Instalado[]>('steam_instalados'),
   steamRodando: () => invoke<number>('steam_rodando'),
+  vigiarProgramas: (lista: string[]) => invoke<string[]>('vigiar_programas', { lista }),
+  programasAbertos: () => invoke<Janela[]>('programas_abertos'),
   notificar: (titulo: string, texto: string) => invoke<void>('notificar', { titulo, texto }),
   jogando: (nome: string) => invoke<void>('jogando', { nome }),
   procurarAtualizacao: () => invoke<string | null>('procurar_atualizacao'),
@@ -122,10 +149,14 @@ export const api = {
   vozBaixar: () => invoke<void>('voz_baixar'),
   transcrever: (wav: Uint8Array, jogo: string) =>
     invoke<string>('transcrever', wav, { headers: { 'x-jogo': encodeURIComponent(jogo) } }),
+  buscarPrevia: (url: string) => invoke<Previa>('buscar_previa', { url }),
+  previasGuardadas: (urls: string[]) => invoke<(Previa | null)[]>('previas_guardadas', { urls }),
+  esquecerPrevia: (url: string) => invoke<void>('esquecer_previa', { url }),
   buscar: (termo: string) => invoke<Achado[]>('buscar', { termo }),
   steamBuscar: (termo: string) => invoke<JogoSteam[]>('steam_buscar', { termo }),
-  steamArtes: (id: number) =>
-    invoke<{ capa: string | null; fundo: string | null; cor: number | null }>('steam_artes', { id }),
+  steamArtes: (id: number) => invoke<Artes>('steam_artes', { id }),
+  xboxBuscar: (termo: string) => invoke<JogoXbox[]>('xbox_buscar', { termo }),
+  xboxArtes: (id: string) => invoke<Artes>('xbox_artes', { id }),
   corDoAnexo: (nome: string) => invoke<number | null>('cor_do_anexo', { nome }),
   abrirPasta: () => invoke<void>('abrir_pasta'),
   trocarPasta: (pasta: string) => invoke<void>('trocar_pasta', { pasta }),

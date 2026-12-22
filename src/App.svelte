@@ -16,12 +16,16 @@
   import Fim from './telas/Fim.svelte'
   import Troca from './telas/Troca.svelte'
   import {
-    app, atual, daTela, escrever, gravarPendentes, lerSteam, matiz, mudarTema, nomeJogando,
-    procurarAtualizacao, pulsar, recarregar, steamMudou, tentar,
+    app, atual, aVigiar, daTela, escrever, gravarPendentes, lerSteam, matiz, mudarTema, nomeJogando,
+    procurarAtualizacao, programasMudaram, pulsar, recarregar, steamMudou, tentar,
   } from './lib/estado.svelte'
 
   const BANDEJA = 'gamediary.bandeja'
   mudarTema(app.tema)
+
+  /** A Steam fala primeiro: um jogo dela não conta de novo como programa. */
+  let pronto = $state(false)
+  let vigiando = false
 
   const naLive = $derived(nomeJogando())
   $effect(() => {
@@ -29,11 +33,21 @@
     void tentar(() => api.jogando(nome))
   })
 
+  const vigiados = $derived(aVigiar().join('|'))
+  $effect(() => {
+    if (!pronto) return
+    const lista = vigiados.split('|').filter(Boolean)
+    const primeira = !vigiando
+    vigiando = true
+    void api.vigiarProgramas(lista).then((l) => programasMudaram(l, primeira)).catch(() => {})
+  })
+
   onMount(() => {
     void recarregar().then(async () => {
       void lerSteam()
       void api.vozPronta().then((v) => (app.voz.pronta = v))
       await steamMudou(await api.steamRodando(), true)
+      pronto = true
     })
     const relogio = setInterval(pulsar, 1000)
     void procurarAtualizacao()
@@ -41,6 +55,7 @@
     const inicio = listen<boolean>('inicio', (e) => (app.comWindows = e.payload))
     const versoes = setInterval(procurarAtualizacao, 6 * 3600_000)
     const steam = listen<number>('steam', (e) => void steamMudou(e.payload))
+    const programas = listen<string[]>('programas', (e) => void programasMudaram(e.payload))
     // Notas mudadas em outro editor (ou pelo OneDrive) aparecem ao voltar.
     const foco = () => void recarregar()
     window.addEventListener('focus', foco)
@@ -66,6 +81,7 @@
       window.removeEventListener('focus', foco)
       void captura.then((f) => f())
       void steam.then((f) => f())
+      void programas.then((f) => f())
       void baixando.then((f) => f())
       void fechar.then((f) => f())
       void sair.then((f) => f())
