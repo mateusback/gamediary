@@ -22,7 +22,7 @@
   import Troca from './telas/Troca.svelte'
   import {
     app, atual, aVigiar, avisar, daTela, escrever, gravarPendentes, lerSteam, matiz, mudarAtalho, mudarTelaPrint, mudarTema, nomeJogando,
-    procurarAtualizacao, programasMudaram, pulsar, recarregar, registrar, steamMudou, tentar,
+    procurarAtualizacao, programasMudaram, pulsar, recarregar, registrar, steamMudou, tentar, trocarFoto,
   } from './lib/estado.svelte'
 
   const BANDEJA = 'gamediary.bandeja'
@@ -43,6 +43,10 @@
   $effect(() => {
     if (naLive && app.atalhos.print.atalho) void api.momentoPreparar().catch(() => {})
   })
+  $effect(() => {
+    if (naLive && app.atalhos.caderno.atalho) void api.cadernoPreparar().catch(() => {})
+  })
+  $effect(() => localStorage.setItem('gamediary.destino', app.bib ? (destino()?.id ?? '') : ''))
   const corDoPrint = $derived(app.bib ? matiz(destino()) : 78)
   $effect(() => localStorage.setItem('gamediary.cor', String(corDoPrint)))
 
@@ -74,6 +78,7 @@
     window.addEventListener('focus', foco)
     void mudarTelaPrint(app.telaPrint)
     void mudarAtalho('print', app.atalhos.print.atalho)
+    void mudarAtalho('caderno', app.atalhos.caderno.atalho)
     void mudarAtalho('anotar', app.atalhos.anotar.atalho)
     const momento = listen<Momento>('momento-novo', async (e) => {
       const r: Resposta = await receber(e.payload).then((nome) => ({ nome }), (x) => ({ erro: x instanceof Error ? x.message : String(x) }))
@@ -81,6 +86,8 @@
     })
     const sim = listen('momento-sim', () => void registrar())
     const falhou = listen<string>('momento-falhou', (e) => avisar(txErro(e.payload), true))
+    const mudou = listen('caderno-mudou', () => void recarregar())
+    const riscou = listen<{ de: string; para: string }>('caderno-riscou', (e) => trocarFoto(e.payload.de, e.payload.para))
     const captura = listen('captura', () => abrirCaptura())
     const baixando = listen<number>('voz-baixando', (e) => (app.voz.baixando = e.payload))
     const janela = getCurrentWindow()
@@ -103,6 +110,8 @@
       window.removeEventListener('focus', foco)
       void captura.then((f) => f())
       void momento.then((f) => f())
+      void mudou.then((f) => f())
+      void riscou.then((f) => f())
       void falhou.then((f) => f())
       void sim.then((f) => f())
       void steam.then((f) => f())

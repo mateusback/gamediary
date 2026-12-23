@@ -1,0 +1,5 @@
+{
+  "identifier": "caderno",
+  "windows": ["caderno"],
+  "permissions": ["core:event:default"]
+}

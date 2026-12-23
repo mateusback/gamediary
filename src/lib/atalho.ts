@@ -1,8 +1,8 @@
 import { tx } from './idioma'
 
-export type Qual = 'print' | 'anotar'
+export type Qual = 'print' | 'anotar' | 'caderno'
 /** No formato do núcleo: `ctrl+alt+KeyS`. Vazio é desligado. */
-export const PADRAO: Record<Qual, string> = { print: 'ctrl+alt+KeyS', anotar: 'ctrl+alt+KeyG' }
+export const PADRAO: Record<Qual, string> = { print: 'ctrl+alt+KeyS', anotar: 'ctrl+alt+KeyG', caderno: 'ctrl+alt+KeyC' }
 export const lerAtalho = (q: Qual) => localStorage.getItem(`gamediary.${q}`) ?? PADRAO[q]
 export const guardarAtalho = (q: Qual, a: string) => localStorage.setItem(`gamediary.${q}`, a)
 

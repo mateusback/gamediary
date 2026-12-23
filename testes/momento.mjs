@@ -75,6 +75,7 @@ try {
   await p.evaluate(() => {
     localStorage.setItem('gamediary.print', 'ctrl+alt+shift+F9')
     localStorage.setItem('gamediary.anotar', 'ctrl+alt+shift+F8')
+    localStorage.setItem('gamediary.caderno', 'ctrl+alt+shift+F7')
   })
   await p.reload()
   await botao('Jogar', { exact: true }).waitFor()

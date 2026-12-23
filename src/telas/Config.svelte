@@ -58,6 +58,7 @@
       </div>
     {/if}
     <button class="experimentar" onclick={() => tentar(api.momentoTirar)}>{tx('Experimentar')}</button>
+    <Atalho qual="caderno" nome={tx('Caderno por cima do jogo')} dica={tx('Objetivo, tarefas e prints sem sair do jogo. O mesmo atalho fecha')} />
     <Atalho qual="anotar" nome={tx('Anotar rápido')} dica={tx('Abre o Gamediary para uma dica, um link ou uma ideia')} />
   </section>
 

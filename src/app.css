@@ -25,9 +25,18 @@
   --banho: light-dark(oklch(0.94 0.045 var(--m)), oklch(0.33 0.06 var(--m)));
 }
 .humor.cinza { --tinta: var(--suave); --banho: var(--mais-alto); }
-/* A janela do print fica por cima do jogo: só aparece o que ela desenha. */
-:root[data-janela='momento'] { color-scheme: normal; }
-:root[data-janela='momento'], :root[data-janela='momento'] body { background: transparent; }
+/* O mundo do jogo: sempre escuro, com todos os tons tirados da cor dele. */
+.mundo {
+  color-scheme: dark; color: var(--texto);
+  --fundo: oklch(0.19 0.022 var(--h)); --cartao: oklch(0.24 0.026 var(--h)); --alto: oklch(0.29 0.03 var(--h)); --mais-alto: oklch(0.36 0.035 var(--h));
+  --fio: oklch(0.96 0.02 var(--h) / 0.16); --texto: oklch(0.965 0.008 var(--h)); --suave: oklch(0.84 0.025 var(--h)); --apagado: oklch(0.74 0.03 var(--h));
+  --acento: oklch(0.84 0.1 var(--h));
+}
+.mundo .botao.forte { background: var(--acento); color: var(--fundo); }
+.mundo .botao.forte:hover:not(:disabled) { background: color-mix(in oklch, var(--acento) 86%, white); }
+/* Estas janelas ficam por cima do jogo: só aparece o que elas desenham. */
+:root[data-janela] { color-scheme: normal; }
+:root[data-janela], :root[data-janela] body { background: transparent; }
 * { box-sizing: border-box; margin: 0; }
 html, body, #app { height: 100%; }
 body {
