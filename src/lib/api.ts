@@ -170,6 +170,10 @@ export const api = {
   momentoPerguntar: (pergunta: string) => invoke<boolean>('momento_perguntar', { pergunta }),
   momentoPergunta: () => invoke<string | null>('momento_pergunta'),
   momentoFim: () => invoke<void>('momento_fim'),
+  cadernoPreparar: () => invoke<void>('caderno_preparar'),
+  cadernoAberto: () => invoke<boolean>('caderno_aberto'),
+  cadernoFechar: () => invoke<void>('caderno_fechar'),
+  cadernoSumir: () => invoke<void>('caderno_sumir'),
   vozBaixar: () => invoke<void>('voz_baixar'),
   transcrever: (wav: Uint8Array, jogo: string) =>
     invoke<string>('transcrever', wav, { headers: { 'x-jogo': encodeURIComponent(jogo) } }),

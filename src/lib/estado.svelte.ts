@@ -116,7 +116,11 @@ export const app = $state({
   atualizando: false,
   comWindows: false,
   /** Os atalhos, e por que algum não está valendo. */
-  atalhos: { print: { atalho: lerAtalho('print'), erro: '' }, anotar: { atalho: lerAtalho('anotar'), erro: '' } } as Record<Qual, { atalho: string; erro: string }>,
+  atalhos: {
+    print: { atalho: lerAtalho('print'), erro: '' },
+    caderno: { atalho: lerAtalho('caderno'), erro: '' },
+    anotar: { atalho: lerAtalho('anotar'), erro: '' },
+  } as Record<Qual, { atalho: string; erro: string }>,
   /** O monitor do print; vazio é o monitor em que o jogo está. */
   telaPrint: localStorage.getItem(TELA_PRINT) ?? '',
   /** Jogos sobre os quais o app não pergunta mais. */
@@ -241,6 +245,12 @@ export function guardarRelogio(r: Relogio | null) {
   else localStorage.removeItem(CHAVE)
 }
 const mexer = (m: Partial<Relogio>) => app.relogio && guardarRelogio({ ...app.relogio, ...m })
+
+/** O caderno só lê: a janela principal é quem escreve a sessão. */
+export const relerRelogio = () => void (app.relogio = ler<Relogio | null>(CHAVE, null))
+/** Uma foto da sessão foi riscada: a nova entra no lugar dela. */
+export const trocarFoto = (de: string, para: string) =>
+  mexer({ momentos: app.relogio?.momentos?.map((m) => (m.foto === de ? { ...m, foto: para } : m)) })
 
 export const jogado = (r: Relogio) => r.acumulado + (r.desde ? Math.max(0, app.agora - r.desde) : 0)
 

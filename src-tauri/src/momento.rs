@@ -49,12 +49,12 @@ pub struct Momento {
     tela: Mutex<String>,
 }
 
-fn trava<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+pub fn trava<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 /// O monitor de quem está na frente, que é onde o jogo está.
-fn monitor() -> Res<RECT> {
+pub fn monitor() -> Res<RECT> {
     // SAFETY: só leitura, com o tamanho que o Windows pede em `cbSize`.
     unsafe {
         let mut i: MONITORINFO = std::mem::zeroed();
@@ -264,7 +264,7 @@ pub fn apertou(app: &AppHandle) {
 
 fn tirar(app: &AppHandle) -> Res<()> {
     let r = do_print(app)?;
-    let q = capturar(&r)?;
+    let q = crate::caderno::fora_do_print(app, || capturar(&r))?;
     {
         let estado = app.state::<Momento>();
         let mut a = trava(&estado.atual);

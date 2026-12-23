@@ -62,7 +62,8 @@ Each game keeps its whole story: sessions, to-dos, builds and secrets.
 - **Console games too.** Log a session after you've played it on the couch.
 - **Asks before tracking other games.** Open something that isn't your current game and a bubble asks whether to track it. Your running session pauses and comes back later.
 - **Screenshot with your voice.** <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>S</kbd> freezes the screen, and the shot flies into a microphone bubble over your game. Talk, press again, and both land in the diary. Say nothing and it keeps just the shot. You can change the shortcut and pick which monitor to capture in Settings.
-- **Draw on your screenshots.** Circle a spot on the map, add an arrow or scribble with the pen, right from the diary. The original file is kept.
+- **Draw on your screenshots.** Circle a spot on the map, add an arrow or scribble with the pen, from the diary or mid-game. The original file is kept.
+- **A notebook over your game.** <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>C</kbd> slides in your goal, to-dos and screenshots without leaving the game. Keep a map pinned in the corner while you play. Works in borderless windowed mode, not exclusive fullscreen.
 - **Capture from anywhere.** <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>G</kbd> takes a note without leaving what you're doing.
 - **Search everything** with <kbd>Ctrl</kbd> <kbd>K</kbd>.
 - **For streamers.** The current game is written to a local file your overlay can read.

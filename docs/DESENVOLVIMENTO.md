@@ -35,12 +35,13 @@ Um overlay local pode carregar esse arquivo como script. `quando` é renovado a 
 | --- | --- |
 | Ctrl Alt G | Anotar algo, de qualquer lugar do Windows, com o app aberto ou na bandeja |
 | Ctrl Alt S | Tirar um print e gravar a voz por cima; de novo, guardar |
+| Ctrl Alt C | Abrir o caderno por cima do jogo; de novo, fechar |
 | Ctrl K | Buscar em tudo |
 | Ctrl N | Nova página no diário do jogo atual |
 | Ctrl Enter | Marcar o item da checklist |
 | `[[` | Ligar a outro jogo |
 
-Os dois com Ctrl Alt podem ser trocados em Configurações.
+Os três com Ctrl Alt podem ser trocados em Configurações.
 
 ## Onde está cada coisa
 
@@ -51,6 +52,7 @@ Os dois com Ctrl Alt podem ser trocados em Configurações.
 - `src-tauri/src/steam.rs` e `xbox.rs`: capas das lojas da Steam e do Xbox, e cor de destaque
 - `src-tauri/src/programas.rs` e `src/lib/programas.ts`: jogos de fora da Steam, pelo nome do programa aberto
 - `src-tauri/src/momento.rs`, `src/telas/Momento.svelte` e `src/lib/momento.ts`: o print com a voz, veja abaixo
+- `src-tauri/src/caderno.rs` e `src/telas/Caderno.svelte`: o caderno por cima do jogo, veja abaixo
 - `src-tauri/src/link.rs`: prévia dos links colados, guardada em `Previas` no diário
 - `src/lib/editor.ts`: editor de Markdown ao vivo
 - `src/lib/blocos.ts`: a nota como folha, em que foto, áudio e texto trocam de lugar
@@ -66,6 +68,13 @@ A janela principal decide o destino: a sessão em andamento, a folha do fim da s
 A fala só vira texto depois que o jogo fecha, para não disputar o processador com ele.
 
 Em tela cheia exclusiva o Windows não deixa desenhar por cima, e o print pode sair preto. Em janela sem bordas funciona.
+
+## O caderno por cima do jogo
+
+A janela `caderno` é transparente e cobre o monitor do jogo. Aberta, recebe o mouse e o teclado; fechada, devolve o foco a quem estava na frente e some, ou fica só com a foto presa, deixando o clique passar.
+A página lê o diário por conta própria. A sessão ela só lê, do `localStorage`: quem escreve é a janela principal, avisada por `caderno-mudou` e `caderno-riscou`.
+No instante do print, `caderno::fora_do_print` tira a janela da captura.
+Os riscos de cada foto ficam também em `gamediary.riscos`, só para se desenharem de novo; a foto riscada já está inteira em Anexos.
 
 ## Registrar outro jogo
 
@@ -93,9 +102,10 @@ Nomes de arquivo, pasta e valores do cabeçalho das notas (`status`, `como_foi`)
     node testes/idioma.mjs <target>/debug/gamediary.exe
     node testes/voz.mjs <target>/debug/gamediary.exe
     node testes/momento.mjs <target>/debug/gamediary.exe
+    node testes/caderno.mjs <target>/debug/gamediary.exe
     node testes/registrar.mjs <target>/debug/gamediary.exe
 
-`momento` e `registrar` usam atalhos só deles, para não disputar com o Gamediary aberto.
+`momento`, `caderno` e `registrar` usam atalhos só deles, para não disputar com o Gamediary aberto. Rode os três um de cada vez: eles dividem a tela.
 Os que recebem o executável usam o app de verdade num diário temporário e com uma Steam de mentira. Antes, gere com `npx tauri build --debug --no-bundle`.
 A compilação fica fora do OneDrive, no caminho definido em `.cargo/config.toml` (o `<target>` acima).
 

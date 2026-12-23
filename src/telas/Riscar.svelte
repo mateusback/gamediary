@@ -7,7 +7,7 @@
   import Undo from '@lucide/svelte/icons/undo-2'
   import { api } from '../lib/api'
   import { anexo, app, tentar } from '../lib/estado.svelte'
-  import { desenhar, grossura, vale, type Ferramenta, type Ponto, type Risco } from '../lib/riscos'
+  import { desenhar, grossura, guardarRiscos, vale, type Ferramenta, type Ponto, type Risco } from '../lib/riscos'
 
   let { nome, trocar }: { nome: string; trocar: (novo: string) => void } = $props()
 
@@ -103,7 +103,9 @@
       const jpg = /\.jpe?g$/i.test(nome)
       const b = await new Promise<Blob | null>((r) => c.toBlob(r, jpg ? 'image/jpeg' : 'image/png', 0.92))
       if (!b) throw new Error(tx('Não consegui guardar a foto riscada'))
-      trocar(await api.salvarAnexo(b, jpg ? 'riscada.jpg' : 'riscada.png'))
+      const novo = await api.salvarAnexo(b, jpg ? 'riscada.jpg' : 'riscada.png')
+      guardarRiscos(novo, { de: nome, w: c.width, h: c.height, riscos })
+      trocar(novo)
       fechar()
     })
     salvando = false

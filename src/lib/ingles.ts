@@ -124,6 +124,12 @@ export const EN = {
   'Escolha um jogo primeiro. O print ficou na pasta Anexos': 'Pick a game first. The screenshot is in the Anexos folder',
 
   // Riscar a foto
+  'Caderno por cima do jogo': 'Notebook over the game', 'Objetivo, tarefas e prints sem sair do jogo. O mesmo atalho fecha': 'Goal, tasks and screenshots without leaving the game. The same shortcut closes it',
+  '{atalho} abre o caderno por cima do jogo': '{atalho} opens the notebook over the game', 'Caderno': 'Notebook', 'Fotos': 'Photos',
+  'Desta sessão': 'From this session', 'Ver a foto {n}': 'View photo {n}', 'Foto aberta': 'Open photo', 'Fechar': 'Close', 'Ouvir': 'Listen',
+  'Deixar na tela': 'Keep on screen', 'Tirar da tela': 'Take off screen', 'Aperte {atalho} e o print aparece aqui': 'Press {atalho} and the screenshot shows up here',
+  'Lembrou de algo? Escreva e aperte Enter': 'Remembered something? Type it and press Enter',
+  'Nenhum jogo por aqui': 'No game here yet', 'Escolha um no Gamediary e ele aparece neste caderno': 'Pick one in Gamediary and it shows up in this notebook',
   'Riscar': 'Draw', 'Desenhar por cima da foto': 'Draw on top of the photo', 'Riscar a foto': 'Draw on the photo',
   'Ferramenta': 'Tool', 'Caneta': 'Pen', 'Círculo': 'Circle', 'Seta': 'Arrow',
   'Cor': 'Color', 'Vermelho': 'Red', 'Amarelo': 'Yellow', 'Azul': 'Blue', 'Branco': 'White',
@@ -257,6 +263,7 @@ export const ERROS: Record<string, string> = {
   'Jogo inválido': 'Invalid game',
   'Não consegui tirar o print': "Couldn't take the screenshot",
   'Não consegui guardar o print': "Couldn't save the screenshot",
+  'Não consegui abrir o caderno': "Couldn't open the notebook",
   'Não consegui abrir a janela do print': "Couldn't open the screenshot window",
   'Essa tecla não serve de atalho': "That key can't be a shortcut",
   'Esse atalho já está em uso no Gamediary. Escolha outro': 'Gamediary already uses that shortcut. Pick another',

@@ -12,31 +12,53 @@ export function vale({ ferramenta, pontos }: Risco, g: number) {
   return ferramenta === 'caneta' || Math.hypot(b[0] - a[0], b[1] - a[1]) > g * 2
 }
 
-function caminho({ ferramenta, pontos }: Risco, g: number) {
-  const p = new Path2D()
+/** Os caminhos do risco, no formato do SVG. A seta tem dois: a haste e a ponta. */
+export function tracos({ ferramenta, pontos }: Risco, g: number): string[] {
+  const n = (v: number) => v.toFixed(1)
+  const linha = (ps: Ponto[]) => `M${ps.map(([x, y]) => `${n(x)} ${n(y)}`).join('L')}`
   const [x, y] = pontos[0]
   const [fx, fy] = pontos[pontos.length - 1]
-  if (ferramenta === 'circulo') p.ellipse((x + fx) / 2, (y + fy) / 2, Math.abs(fx - x) / 2, Math.abs(fy - y) / 2, 0, 0, Math.PI * 2)
-  else {
-    p.moveTo(x, y)
-    if (ferramenta === 'caneta') for (const q of pontos) p.lineTo(...q)
-    else {
-      p.lineTo(fx, fy)
-      const rumo = Math.atan2(fy - y, fx - x)
-      const ponta = Math.min(g * 5, Math.hypot(fx - x, fy - y) * 0.6)
-      for (const lado of [-0.5, 0.5]) {
-        p.moveTo(fx, fy)
-        p.lineTo(fx - ponta * Math.cos(rumo + lado), fy - ponta * Math.sin(rumo + lado))
-      }
-    }
+  if (ferramenta === 'circulo') {
+    const [e, d, meio] = [Math.min(x, fx), Math.max(x, fx), (y + fy) / 2]
+    const raio = `${n((d - e) / 2)} ${n(Math.abs(fy - y) / 2)} 0 0 1`
+    return [`M${n(e)} ${n(meio)}A${raio} ${n(d)} ${n(meio)}A${raio} ${n(e)} ${n(meio)}Z`]
   }
-  return p
+  if (ferramenta === 'caneta') return [linha(pontos.length > 1 ? pontos : [pontos[0], pontos[0]])]
+  const rumo = Math.atan2(fy - y, fx - x)
+  const ponta = Math.min(g * 5, Math.hypot(fx - x, fy - y) * 0.6)
+  const lado = (l: number): Ponto => [fx - ponta * Math.cos(rumo + l), fy - ponta * Math.sin(rumo + l)]
+  return [linha([[x, y], [fx, fy]]), linha([lado(-0.5), [fx, fy], lado(0.5)])]
+}
+
+const CHAVE = 'gamediary.riscos'
+const MAXIMO = 60
+/** Uma foto riscada: de qual original ela saiu, o tamanho e os riscos, para se desenharem de novo. */
+export interface Riscada { de: string; w: number; h: number; riscos: Risco[] }
+function guardados(): [string, Riscada][] {
+  try {
+    const v = JSON.parse(localStorage.getItem(CHAVE) ?? '[]')
+    return Array.isArray(v) ? v : []
+  } catch {
+    return []
+  }
+}
+export const riscosDe = (nome: string) => guardados().find(([n]) => n === nome)?.[1] ?? null
+/** Só enfeite: a foto riscada já está inteira no disco. Sem espaço, ela apenas aparece pronta. */
+export function guardarRiscos(nome: string, r: Riscada) {
+  // Riscar uma já riscada soma por cima do mesmo original.
+  const antes = riscosDe(r.de)
+  const todos = antes ? { ...antes, riscos: [...antes.riscos, ...r.riscos] } : r
+  try {
+    localStorage.setItem(CHAVE, JSON.stringify([...guardados(), [nome, todos]].slice(-MAXIMO), (_, v) => (typeof v === 'number' ? Math.round(v) : v)))
+  } catch {
+    localStorage.removeItem(CHAVE)
+  }
 }
 
 export function desenhar(c: CanvasRenderingContext2D, riscos: Risco[], g: number) {
   c.lineCap = c.lineJoin = 'round'
   for (const r of riscos) {
-    const p = caminho(r, g)
+    const p = new Path2D(tracos(r, g).join(''))
     // Um contorno escuro por baixo, para aparecer em mapa claro e em mapa escuro.
     c.strokeStyle = 'rgb(0 0 0 / 0.55)'
     c.lineWidth = g * 1.6

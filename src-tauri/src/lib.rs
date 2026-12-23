@@ -1,4 +1,5 @@
 mod bandeja;
+mod caderno;
 mod cofre;
 mod idioma;
 mod link;
@@ -397,47 +398,70 @@ fn mudar_idioma(app: AppHandle, ingles: bool) {
     bandeja::traduzir(&app);
 }
 
-/// Os atalhos que valem no Windows inteiro. Zero ou nenhum: desligado.
+const ATALHOS: [&str; 3] = ["print", "anotar", "caderno"];
+
+/// Os atalhos que valem no Windows inteiro, na ordem de `ATALHOS`. Zero ou nenhum: desligado.
 #[derive(Default)]
 struct Atalhos {
-    print: Mutex<Option<Shortcut>>,
-    anotar: Mutex<Option<Shortcut>>,
+    todos: Mutex<[Option<Shortcut>; 3]>,
     /// À parte, porque quem recebe a tecla não pode esperar por uma troca em andamento.
-    id_anotar: std::sync::atomic::AtomicU32,
+    ids: [std::sync::atomic::AtomicU32; 3],
 }
 
 /// Troca um atalho; vazio desliga. Quem guarda a escolha é a página.
 #[tauri::command(async)]
-fn mudar_atalho(app: AppHandle, todos: State<Atalhos>, qual: String, atalho: String) -> Res<()> {
+fn mudar_atalho(app: AppHandle, atalhos: State<Atalhos>, qual: String, atalho: String) -> Res<()> {
     use std::sync::atomic::Ordering;
+    let invalido = "Essa tecla não serve de atalho";
+    let n = ATALHOS.iter().position(|a| *a == qual).ok_or(invalido)?;
     let novo = match atalho.as_str() {
         "" => None,
-        a => Some(a.parse::<Shortcut>().map_err(|_| "Essa tecla não serve de atalho")?),
+        a => Some(a.parse::<Shortcut>().map_err(|_| invalido)?),
     };
-    // Sempre nesta ordem, para duas trocas juntas não esperarem uma pela outra.
-    let mut print = todos.print.lock().unwrap_or_else(|e| e.into_inner());
-    let mut anotar = todos.anotar.lock().unwrap_or_else(|e| e.into_inner());
-    let eh_print = qual == "print";
-    let (atual, outro) = if eh_print { (&mut *print, *anotar) } else { (&mut *anotar, *print) };
-    if novo.is_some() && novo == outro {
-        return Err("Esse atalho já está em uso no Gamediary. Escolha outro".into());
-    }
-    if *atual == novo {
+    let mut todos = atalhos.todos.lock().unwrap_or_else(|e| e.into_inner());
+    if todos[n] == novo {
         return Ok(());
     }
-    if let Some(a) = atual.take() {
+    if novo.is_some() && todos.contains(&novo) {
+        return Err("Esse atalho já está em uso no Gamediary. Escolha outro".into());
+    }
+    if let Some(a) = todos[n].take() {
         let _ = app.global_shortcut().unregister(a);
     }
-    if !eh_print {
-        todos.id_anotar.store(novo.map_or(0, |n| n.id()), Ordering::Relaxed);
-    }
-    if let Some(n) = novo {
+    atalhos.ids[n].store(novo.map_or(0, |a| a.id()), Ordering::Relaxed);
+    if let Some(a) = novo {
         app.global_shortcut()
-            .register(n)
+            .register(a)
             .map_err(|_| "Outro programa já usa esse atalho. Escolha outro")?;
-        *atual = Some(n);
+        todos[n] = Some(a);
     }
     Ok(())
+}
+
+/// O mesmo que apertar o atalho do caderno.
+#[tauri::command(async)]
+fn caderno_abrir(app: AppHandle) {
+    caderno::apertou(&app);
+}
+
+#[tauri::command(async)]
+fn caderno_preparar(app: AppHandle) -> Res<()> {
+    caderno::preparar(&app).map(|_| ())
+}
+
+#[tauri::command(async)]
+fn caderno_aberto(app: AppHandle) -> bool {
+    caderno::aberto(&app)
+}
+
+#[tauri::command(async)]
+fn caderno_fechar(app: AppHandle) {
+    caderno::fechar(&app, false);
+}
+
+#[tauri::command(async)]
+fn caderno_sumir(app: AppHandle) {
+    caderno::sumir(&app);
 }
 
 /// O mesmo que apertar o atalho, para experimentar de dentro do app.
@@ -539,13 +563,18 @@ pub fn run() {
                     if ev.state() != ShortcutState::Pressed {
                         return;
                     }
-                    if qual.id() == app.state::<Atalhos>().id_anotar.load(std::sync::atomic::Ordering::Relaxed) {
-                        mostrar(app);
-                        let _ = app.emit("captura", ());
-                    } else {
-                        // Fora daqui: copiar a tela seguraria o app inteiro.
-                        let app = app.clone();
-                        std::thread::spawn(move || momento::apertou(&app));
+                    let id = qual.id();
+                    let n = app.state::<Atalhos>().ids.iter().position(|a| a.load(std::sync::atomic::Ordering::Relaxed) == id);
+                    // Fora daqui: copiar a tela ou criar uma janela seguraria o app inteiro.
+                    let h = app.clone();
+                    match n.map(|n| ATALHOS[n]) {
+                        Some("anotar") => {
+                            mostrar(app);
+                            let _ = app.emit("captura", ());
+                        }
+                        Some("caderno") => drop(std::thread::spawn(move || caderno::apertou(&h))),
+                        Some(_) => drop(std::thread::spawn(move || momento::apertou(&h))),
+                        None => {}
                     }
                 })
                 .build(),
@@ -568,6 +597,7 @@ pub fn run() {
             app.manage(Jogando(Mutex::new(String::new())));
             app.manage(Mutex::new(Vigiados::default()));
             app.manage(momento::Momento::default());
+            app.manage(caderno::Caderno::default());
             app.manage(Atalhos::default());
             let _ = gravar_jogando(h, "");
             // Depois de atualizar, a janela aparece mesmo que o app tivesse aberto escondido.
@@ -616,7 +646,8 @@ pub fn run() {
             com_windows, mudar_com_windows, buscar_previa, previas_guardadas, esquecer_previa,
             vigiar_programas, programas_abertos, xbox_buscar, xbox_artes, juntar_no_fim,
             mudar_atalho, momento_tirar, momento_preparar, momento_quadro, momento_foto, momento_fim,
-            momento_perguntar, momento_pergunta, momento_telas, momento_mudar_tela
+            momento_perguntar, momento_pergunta, momento_telas, momento_mudar_tela,
+            caderno_abrir, caderno_preparar, caderno_aberto, caderno_fechar, caderno_sumir
         ])
         .build(tauri::generate_context!())
         .expect("erro ao abrir o Gamediary")
