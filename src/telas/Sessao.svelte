@@ -1,10 +1,10 @@
 <script lang="ts">
   import { tx } from '../lib/idioma'
   import { onMount } from 'svelte'
-  import { ask } from '@tauri-apps/plugin-dialog'
   import Trash2 from '@lucide/svelte/icons/trash-2'
   import { api, type SessaoAberta } from '../lib/api'
-  import { aoSair, app, avisar, ir, jogoDe, tentar } from '../lib/estado.svelte'
+  import { aoSair, app, avisar, confirmar, ir, jogoDe, tentar } from '../lib/estado.svelte'
+  import { dataCurta, duracao } from '../lib/formato'
   import { falaDepois, falando, paginaAberta } from '../lib/voz'
   import Folha from './Folha.svelte'
   import Humor from './Humor.svelte'
@@ -68,8 +68,11 @@
   })
 
   async function apagar() {
-    const sim = await ask(tx('Dá para recuperar pela Lixeira do Windows. Fotos e áudios continuam na pasta Anexos.'), {
-      title: tx('Apagar sessão'), kind: 'warning', okLabel: tx('Apagar'), cancelLabel: tx('Cancelar'),
+    if (!s) return
+    const sim = await confirmar({
+      titulo: tx('Apagar esta sessão?'),
+      oque: [s.titulo.trim() || (j?.nome ?? jogo), dataCurta(s.data), s.minutos ? duracao(s.minutos) : ''].filter(Boolean).join(', '),
+      texto: tx('Dá para recuperar pela Lixeira do Windows. Fotos e áudios continuam na pasta Anexos'), sim: tx('Apagar'),
     })
     if (!sim) return
     sujo = false

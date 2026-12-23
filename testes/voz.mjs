@@ -76,7 +76,7 @@ try {
   assert.ok(m * 60 + seg >= falado - 1.2, 'a gravação perdeu um pedaço')
   if (!modelos) {
     await botao(/baixa 264 MB/).click()
-    await p.getByText(/Baixando o reconhecimento de voz, [1-9]/).waitFor({ timeout: 40_000 })
+    await botao(/Baixando a voz\s*[1-9]/).waitFor({ timeout: 40_000 })
     await foto('voz-1-baixando')
   }
   // Com o modelo pronto ninguém precisa pedir: o texto vem sozinho.

@@ -16,10 +16,12 @@
   import Ficha from './telas/Ficha.svelte'
   import EmJogo from './telas/EmJogo.svelte'
   import Config from './telas/Config.svelte'
+  import Confirmar from './telas/Confirmar.svelte'
   import Fim from './telas/Fim.svelte'
   import Registrar from './telas/Registrar.svelte'
   import Riscar from './telas/Riscar.svelte'
   import Troca from './telas/Troca.svelte'
+  import { vozAndou } from './lib/voz'
   import {
     app, atual, aVigiar, avisar, daTela, escrever, gravarPendentes, lerSteam, matiz, mudarAtalho, mudarTelaPrint, mudarTema, nomeJogando,
     procurarAtualizacao, programasMudaram, pulsar, recarregar, registrar, steamMudou, tentar, trocarFoto,
@@ -90,6 +92,7 @@
     const riscou = listen<{ de: string; para: string }>('caderno-riscou', (e) => trocarFoto(e.payload.de, e.payload.para))
     const captura = listen('captura', () => abrirCaptura())
     const baixando = listen<number>('voz-baixando', (e) => (app.voz.baixando = e.payload))
+    const andou = listen<[string, number]>('voz-andou', (e) => vozAndou(...e.payload))
     const janela = getCurrentWindow()
     const fechar = janela.onCloseRequested(async (e) => {
       // O X só esconde: o app segue na bandeja, vendo os jogos.
@@ -117,6 +120,7 @@
       void steam.then((f) => f())
       void programas.then((f) => f())
       void baixando.then((f) => f())
+      void andou.then((f) => f())
       void fechar.then((f) => f())
       void sair.then((f) => f())
       void inicio.then((f) => f())
@@ -124,7 +128,7 @@
   })
 
   function abrirCaptura() {
-    if (app.ficha !== null || app.troca !== null) return
+    if (app.ficha !== null || app.troca !== null || app.confirmar) return
     app.paleta = false
     app.captura = true
   }
@@ -132,8 +136,8 @@
   function tecla(e: KeyboardEvent) {
     if (!e.ctrlKey || e.altKey || e.shiftKey) return
     const k = e.key.toLowerCase()
-    // Riscando uma foto, nenhum atalho troca a página por baixo.
-    if (app.riscar) {
+    // Riscando uma foto ou respondendo a uma pergunta, nenhum atalho troca a página por baixo.
+    if (app.riscar || app.confirmar) {
       if ('knrpfg'.includes(k)) e.preventDefault()
     } else if (k === 'k') {
       e.preventDefault()
@@ -185,12 +189,14 @@
     {#if app.ficha !== null}<Ficha id={app.ficha} />{/if}
     {#if app.troca !== null}<Troca destino={app.troca} />{/if}
   {/if}
+  {#if app.confirmar}<Confirmar {...app.confirmar} />{/if}
   {#if app.riscar}<Riscar {...app.riscar} />{/if}
   {#if app.bib && app.captura}<Captura />{/if}
-  {#if app.voz.baixando !== null}
-    <div class="voz" role="status">{tx('Baixando o reconhecimento de voz, {n}%', { n: app.voz.baixando })}</div>
-  {:else if app.voz.fila}
-    <div class="voz" role="status">{tx('Escrevendo o que você falou')}</div>
+  {#if app.voz.longe}
+    <div class="voz" role="status" style:--p="{app.voz.longe.pct}%">
+      {app.voz.longe.baixando ? tx('Baixando o reconhecimento de voz') : tx('Escrevendo o que você falou')}
+      <span aria-hidden="true">{app.voz.longe.pct}%</span>
+    </div>
   {/if}
   {#if app.aviso}
     <div class={['aviso', { erro: app.aviso.erro }]} role="status" popover="manual" {@attach (el) => el.showPopover()}>
@@ -211,8 +217,9 @@
   }
   .aviso button { margin-left: 12px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
   .voz {
-    position: fixed; right: 24px; bottom: 24px; padding: 8px 12px; border-radius: 8px; font-size: 13px; line-height: 20px;
+    position: fixed; right: 24px; bottom: 24px; padding: 8px 12px; display: flex; gap: 12px; overflow: hidden; border-radius: 8px; font-size: 13px; line-height: 20px;
     background: var(--alto); color: var(--suave); box-shadow: inset 0 0 0 1px var(--fio); font-variant-numeric: tabular-nums;
   }
+  .voz::after { content: ''; position: absolute; left: 0; bottom: 0; height: 2px; width: var(--p); background: var(--acento); transition: width 200ms linear; }
   .erro { color: var(--erro); }
 </style>

@@ -48,6 +48,13 @@ export interface Relogio {
   fim: Rascunho | null
 }
 
+export interface Confirmacao {
+  titulo: string
+  /** O que vai embora, para a pessoa conferir. */
+  oque?: string
+  texto: string
+  sim: string
+}
 /** Um jogo que abriu e não é o da vez: o app pergunta antes de registrar. */
 export interface Pergunta {
   nome: string
@@ -125,7 +132,13 @@ export const app = $state({
   telaPrint: localStorage.getItem(TELA_PRINT) ?? '',
   /** Jogos sobre os quais o app não pergunta mais. */
   nunca: ler<string[]>(NUNCA, []),
-  voz: { pronta: false, baixando: null as number | null, fila: 0 },
+  voz: {
+    pronta: false, baixando: null as number | null, fila: 0,
+    /** A conversão de um áudio que não está à vista. */
+    longe: null as { baixando: boolean; pct: number } | null,
+  },
+  /** A pergunta aberta antes de algo que não se desfaz pelo app. */
+  confirmar: null as (Confirmacao & { responder: (sim: boolean) => void }) | null,
 })
 
 /** `auto` segue o Windows. A barra da janela muda junto. */
@@ -172,6 +185,13 @@ export function avisar(texto: string, erro = false, desfazer?: () => void) {
   clearTimeout(fimAviso)
   fimAviso = window.setTimeout(() => (app.aviso = null), desfazer ? 8000 : erro ? 7000 : 2600)
 }
+
+/** Pergunta numa janela do próprio app. Fechar sem escolher é um não. */
+export const confirmar = (c: Confirmacao) =>
+  new Promise<boolean>((ok) => {
+    app.confirmar?.responder(false)
+    app.confirmar = { ...c, responder: (sim) => ((app.confirmar = null), ok(sim)) }
+  })
 
 /** Roda e mostra o erro em vez de engolir. Devolve se deu certo. */
 export async function tentar(f: () => Promise<unknown>) {

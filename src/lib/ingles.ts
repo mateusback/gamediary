@@ -24,12 +24,16 @@ export const EN = {
   'Tranquila': 'Chill', 'Sem pressa, para relaxar': 'No rush, just relaxing',
   'Tensa': 'Tense', 'Coração na mão': 'Heart in your throat',
   'Travada': 'Stuck', 'Empacou em alguma parte': 'You hit a wall somewhere',
+  'Chata': 'Not fun', 'Não teve graça': 'It fell flat',
+  'Entediante': 'Boring', 'Você só esperava acabar': 'You were waiting for it to end',
+  'Frustrante': 'Frustrating', 'Deu raiva': 'It made you angry',
+  'Decepcionante': 'Disappointing', 'Você esperava mais': 'You expected more',
   'Cansativa': 'Tiring', 'Mais obrigação do que diversão': 'More chore than fun',
 
   // Geral
   'Desfazer': 'Undo', 'Cancelar': 'Cancel', 'Apagar': 'Delete', 'Adicionar': 'Add', 'Salvar': 'Save', 'Salvando': 'Saving',
   'Trocar': 'Change', 'Jogar': 'Play', 'Jogo': 'Game', 'Feito': 'Done', 'Imagem': 'Image', 'Foto': 'Photo', 'Checklist': 'Checklist',
-  'Baixando o reconhecimento de voz, {n}%': 'Downloading speech recognition, {n}%',
+  'Baixando o reconhecimento de voz': 'Downloading speech recognition',
   'Escrevendo o que você falou': 'Writing down what you said',
   'O Gamediary continua aberto': 'Gamediary is still running',
   'Ele fica perto do relógio. Para encerrar, clique nele com o botão direito e em Sair': 'It lives next to the clock. To close it, right-click the icon and choose Quit',
@@ -149,8 +153,8 @@ export const EN = {
 
   // Página do jogo
   'Jogo da vez, {n} de {total}': 'Current game, {n} of {total}', 'Builds, segredos, mapa, o que quiser guardar': 'Builds, secrets, maps, anything worth keeping',
-  '{sessoes} junto. Dá para recuperar pela Lixeira do Windows.': '{sessoes} with it. You can restore it from the Windows Recycle Bin.',
-  'Apagar {nome}': 'Delete {nome}', 'Jogo na Lixeira': 'Game moved to the Recycle Bin',
+  '{sessoes} junto': '{sessoes} with it', 'Dá para recuperar pela Lixeira do Windows': 'You can restore it from the Windows Recycle Bin',
+  'Apagar {nome}?': 'Delete {nome}?', 'Jogo na Lixeira': 'Game moved to the Recycle Bin',
   'Editar jogo': 'Edit game', 'Apagar jogo': 'Delete game', 'Escrever': 'Write', 'Jogar este': 'Play this one',
   'Sem texto': 'No text', 'Tem áudio': 'Has audio', 'Tem foto': 'Has a photo',
   'Cada sessão vira uma página aqui. A primeira pode ser uma linha só': 'Every session becomes a page here. The first can be a single line',
@@ -158,8 +162,8 @@ export const EN = {
   'O que você quer fazer nesse jogo': 'What you want to do in this game',
 
   // Página da sessão
-  'Dá para recuperar pela Lixeira do Windows. Fotos e áudios continuam na pasta Anexos.': 'You can restore it from the Windows Recycle Bin. Photos and audio stay in the Anexos folder.',
-  'Apagar sessão': 'Delete session', 'Sessão na Lixeira': 'Session moved to the Recycle Bin',
+  'Dá para recuperar pela Lixeira do Windows. Fotos e áudios continuam na pasta Anexos': 'You can restore it from the Windows Recycle Bin. Photos and audio stay in the Anexos folder',
+  'Apagar sessão': 'Delete session', 'Apagar esta sessão?': 'Delete this session?', 'Sessão na Lixeira': 'Session moved to the Recycle Bin',
   'Dê um nome para esse dia': 'Give this day a name', 'Título': 'Title', 'Quando': 'When', 'Minutos': 'Minutes', 'O que aconteceu hoje': 'What happened today',
   'Essa sessão não está mais na pasta do diário': 'That session is no longer in the diary folder',
 
@@ -173,7 +177,8 @@ export const EN = {
   'Posição no áudio': 'Audio position', 'Tocar': 'Play audio', 'Pausar': 'Pause', 'Áudio não encontrado': 'Audio not found',
   'Não encontrei um microfone conectado': "I couldn't find a connected microphone",
   'O microfone está bloqueado. Libere em Configurações do Windows, Privacidade, Microfone': 'The microphone is blocked. Allow it in Windows Settings, Privacy, Microphone',
-  'Passar para texto': 'Turn into text', 'Passar para texto (baixa 264 MB uma vez)': 'Turn into text (downloads 264 MB once)',
+  'Passar para texto': 'Turn into text', 'baixa 264 MB uma vez': 'downloads 264 MB once', 'Passar de novo': 'Redo text',
+  'Baixando a voz': 'Downloading', 'Na fila': 'In line', 'Escrevendo': 'Writing', 'Pronto': 'Done', 'O texto já está embaixo do áudio': 'The text is already below the audio',
   'O que você falou já está na nota': 'What you said is now in the note', 'Não encontrei esse áudio na pasta Anexos': "I couldn't find that audio in the Anexos folder",
   'Subir áudio': 'Move audio up', 'Descer áudio': 'Move audio down', 'Tira o áudio da nota. O arquivo continua na pasta Anexos': 'Removes the audio from the note. The file stays in the Anexos folder',
   'Subir foto': 'Move photo up', 'Descer foto': 'Move photo down', 'Tira a foto da nota. O arquivo continua na pasta Anexos': 'Removes the photo from the note. The file stays in the Anexos folder',

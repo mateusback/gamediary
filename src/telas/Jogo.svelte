@@ -1,13 +1,12 @@
 <script lang="ts">
   import { tx } from '../lib/idioma'
   import type { EditorView } from '@codemirror/view'
-  import { ask } from '@tauri-apps/plugin-dialog'
   import Image from '@lucide/svelte/icons/image'
   import Mic from '@lucide/svelte/icons/mic'
   import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal'
   import Trash2 from '@lucide/svelte/icons/trash-2'
   import { api } from '../lib/api'
-  import { anexo, app, aoSair, avisar, escrever, foco, ir, jaJoguei, jogoDe, querJogar, tentar } from '../lib/estado.svelte'
+  import { anexo, app, aoSair, avisar, confirmar, escrever, foco, ir, jaJoguei, jogoDe, querJogar, tentar } from '../lib/estado.svelte'
   import { criarEditor, falaNaNota, prontos } from '../lib/editor'
   import { dataCurta, deixou, duracao, joguei, nomeStatus, plural } from '../lib/formato'
   import NovaTarefa from './NovaTarefa.svelte'
@@ -53,8 +52,10 @@
 
   async function apagar() {
     if (!j) return
-    const sim = await ask(tx('{sessoes} junto. Dá para recuperar pela Lixeira do Windows.', { sessoes: plural(j.sessoes.length, 'sessão vai', 'sessões vão') }), {
-      title: tx('Apagar {nome}', { nome: j.nome }), kind: 'warning', okLabel: tx('Apagar'), cancelLabel: tx('Cancelar'),
+    const sim = await confirmar({
+      titulo: tx('Apagar {nome}?', { nome: j.nome }),
+      oque: j.sessoes.length ? tx('{sessoes} junto', { sessoes: plural(j.sessoes.length, 'sessão vai', 'sessões vão') }) : undefined,
+      texto: tx('Dá para recuperar pela Lixeira do Windows'), sim: tx('Apagar'),
     })
     if (!sim) return
     await ir({ tipo: 'continuar' })

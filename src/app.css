@@ -160,10 +160,32 @@ dialog[open] { animation: subir 200ms var(--curva); }
   padding: 0 16px 0 8px; border-radius: 12px; background: var(--cartao); box-shadow: inset 0 0 0 1px var(--fio);
   color: var(--suave);
 }
-.tocador + .cm-botoes { position: static; display: inline-flex; justify-content: flex-start; max-width: 100%; margin-left: 8px; vertical-align: top; padding: 10px 0; }
-.tocador + .cm-botoes .cm-tirar { background: var(--alto); color: var(--suave); }
-.tocador + .cm-botoes .cm-tirar:first-child { opacity: 1; }
-.tocador + .cm-botoes .cm-tirar:hover:not(:disabled) { color: var(--texto); }
+/* Passar para texto: o próprio botão enche enquanto trabalha. */
+.cm-voz {
+  position: relative; display: inline-flex; align-items: center; gap: 8px; height: 36px; margin: 6px 0 6px 12px; padding: 0 14px 0 12px;
+  vertical-align: top; overflow: hidden; border-radius: 8px; background: var(--alto); color: var(--texto);
+  font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; transition: background-color 140ms var(--curva), color 140ms var(--curva);
+}
+.cm-voz:hover:not(:disabled) { background: var(--mais-alto); }
+.cm-voz:disabled { opacity: 1; }
+.cm-voz > * { position: relative; }
+.cm-voz i { display: grid; color: var(--acento); }
+.cm-voz small { font-size: 13px; font-weight: 400; color: var(--suave); font-variant-numeric: tabular-nums; }
+.cm-voz small:empty { display: none; }
+.cm-voz::before {
+  content: ''; position: absolute; inset: 0 auto 0 0; width: var(--p, 0%);
+  background: color-mix(in oklch, var(--acento) 26%, transparent); transition: width 200ms linear;
+}
+.cm-voz.baixando, .cm-voz.escrevendo { min-width: 164px; }
+.cm-voz.baixando small, .cm-voz.escrevendo small { margin-left: auto; color: var(--texto); }
+.cm-voz.fila { color: var(--suave); }
+.cm-voz.pronto { background: color-mix(in oklch, var(--acento) 26%, transparent); }
+.cm-voz.pronto::before { content: none; }
+.cm-voz.feito { background: transparent; color: var(--suave); }
+.cm-voz.feito i { color: inherit; }
+.tocador ~ .cm-botoes { position: static; display: inline-flex; justify-content: flex-start; max-width: 100%; margin-left: 8px; vertical-align: top; padding: 10px 0; }
+.tocador ~ .cm-botoes .cm-tirar { background: var(--alto); color: var(--suave); }
+.tocador ~ .cm-botoes .cm-tirar:hover:not(:disabled) { color: var(--texto); }
 .tocador button {
   display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 8px;
   background: var(--texto); color: var(--fundo);
