@@ -175,8 +175,8 @@ export const api = {
   cadernoFechar: () => invoke<void>('caderno_fechar'),
   cadernoSumir: () => invoke<void>('caderno_sumir'),
   vozBaixar: () => invoke<void>('voz_baixar'),
-  transcrever: (wav: Uint8Array, jogo: string) =>
-    invoke<string>('transcrever', wav, { headers: { 'x-jogo': encodeURIComponent(jogo) } }),
+  transcrever: (wav: Uint8Array, jogo: string, nome: string) =>
+    invoke<string>('transcrever', wav, { headers: { 'x-jogo': encodeURIComponent(jogo), 'x-nome': encodeURIComponent(nome) } }),
   buscarPrevia: (url: string) => invoke<Previa>('buscar_previa', { url }),
   previasGuardadas: (urls: string[]) => invoke<(Previa | null)[]>('previas_guardadas', { urls }),
   esquecerPrevia: (url: string) => invoke<void>('esquecer_previa', { url }),

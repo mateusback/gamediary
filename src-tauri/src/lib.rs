@@ -336,11 +336,16 @@ fn transcrever(app: AppHandle, e: E, request: Request<'_>) -> Res<String> {
     let InvokeBody::Raw(wav) = request.body() else {
         return Err("Áudio inválido".into());
     };
-    let jogo = request.headers().get("x-jogo").and_then(|v| v.to_str().ok()).unwrap_or("");
-    let jogo = percent_encoding::percent_decode_str(jogo).decode_utf8_lossy().into_owned();
+    let ler = |chave: &str| {
+        let v = request.headers().get(chave).and_then(|v| v.to_str().ok()).unwrap_or("");
+        percent_encoding::percent_decode_str(v).decode_utf8_lossy().into_owned()
+    };
+    let (jogo, nome) = (ler("x-jogo"), ler("x-nome"));
     let dicas = e.com(|c| Ok(c.vocabulario(&jogo).unwrap_or_default()))?;
     let motor = app.path().resource_dir().map_err(|e| e.to_string())?.join("whisper");
-    voz::transcrever(&motor, &pasta_modelos(&app)?, wav, &dicas)
+    voz::transcrever(&motor, &pasta_modelos(&app)?, wav, &dicas, |pct| {
+        let _ = app.emit("voz-andou", (&nome, pct));
+    })
 }
 
 fn pasta_modelos(app: &AppHandle) -> Res<PathBuf> {

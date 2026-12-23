@@ -4,7 +4,7 @@
 use crate::cofre::Res;
 use sha2::{Digest, Sha256};
 use std::fs;
-use std::io::{Read, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::os::windows::process::CommandExt;
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -74,8 +74,16 @@ fn copiar(destino: &Path, progresso: impl Fn(u32)) -> Res<()> {
     Ok(())
 }
 
-pub fn transcrever(motor: &Path, modelos: &Path, wav: &[u8], dicas: &str) -> Res<String> {
+/// O motor avisa a cada trecho lido. Como conta sobre a fala sem os silêncios, pode passar de 100.
+fn andamento(linha: &str) -> Option<u32> {
+    let n = linha.split("progress =").nth(1)?.trim().trim_end_matches('%');
+    n.parse::<u32>().ok().map(|n| n.min(100))
+}
+
+/// `progresso` recebe zero quando chega a vez deste áudio.
+pub fn transcrever(motor: &Path, modelos: &Path, wav: &[u8], dicas: &str, progresso: impl Fn(u32)) -> Res<String> {
     let _vez = VEZ.lock().unwrap_or_else(|e| e.into_inner());
+    progresso(0);
     // O Whisper não aceita o prefixo `\\?\` que o Tauri usa nos caminhos.
     let motor = motor.to_string_lossy().trim_start_matches(r"\\?\").to_string();
     let motor = Path::new(&motor);
@@ -85,20 +93,47 @@ pub fn transcrever(motor: &Path, modelos: &Path, wav: &[u8], dicas: &str) -> Res
     let nucleos = std::thread::available_parallelism().map_or(4, |n| (n.get() / 2).clamp(1, 8));
     const SEM_JANELA: u32 = 0x0800_0000;
     const PRIORIDADE_BAIXA: u32 = 0x0000_4000;
-    let saida = Command::new(motor.join("whisper-cli.exe"))
+    let filho = Command::new(motor.join("whisper-cli.exe"))
         .arg("-m").arg(modelos.join(MODELO))
         .arg("-f").arg(&tmp)
-        .args(["-l", crate::idioma::tx("pt", "en"), "-nt", "-np", "-sns", "-t", &nucleos.to_string()])
+        .args(["-l", crate::idioma::tx("pt", "en"), "-nt", "-np", "-pp", "-sns", "-t", &nucleos.to_string()])
         // Sem o detector de voz, o Whisper inventa frases no silêncio.
         .args(["--vad", "-vp", "200", "-vm"]).arg(motor.join("silero.bin"))
         .args(["--prompt", dicas])
         .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
         .creation_flags(SEM_JANELA | PRIORIDADE_BAIXA)
-        .output();
+        .spawn();
+    let saida = filho.and_then(|mut f| {
+        let avisos = f.stderr.take();
+        std::thread::scope(|s| {
+            // Lido à parte: um cano cheio travaria o motor.
+            let texto = s.spawn(move || f.wait_with_output());
+            for l in avisos.into_iter().flat_map(|a| BufReader::new(a).split(b'\n')).map_while(Result::ok) {
+                if let Some(n) = andamento(&String::from_utf8_lossy(&l)) {
+                    progresso(n);
+                }
+            }
+            texto.join().unwrap_or_else(|_| Err(std::io::Error::other("o leitor parou")))
+        })
+    });
     let _ = fs::remove_file(&tmp);
     let saida = saida.map_err(|e| format!("Não consegui abrir o reconhecimento de voz: {e}"))?;
     if !saida.status.success() {
         return Err("O reconhecimento de voz falhou nesse áudio. A gravação continua guardada".into());
     }
     Ok(String::from_utf8_lossy(&saida.stdout).split_whitespace().collect::<Vec<_>>().join(" "))
+}
+
+#[cfg(test)]
+mod testes {
+    use super::andamento;
+
+    #[test]
+    fn le_o_andamento_do_motor() {
+        assert_eq!(andamento("whisper_print_progress_callback: progress =  46%\r"), Some(46));
+        assert_eq!(andamento("whisper_print_progress_callback: progress = 389%\r"), Some(100));
+        assert_eq!(andamento("read_audio_data: reading audio data"), None);
+    }
 }

@@ -16,7 +16,7 @@ import { criarTocador } from './audio'
 import { blocoEm, cartoes, colarBlocos, ehAnexo, escreverPerto, folha, LINK, mover, ocupar, pegar, reservar, selecionar, soltar, tirarLinha, trocarAnexo } from './blocos'
 import { abrirJogoPorNome, anexo, app, avisar, tentar } from './estado.svelte'
 import { dataCurta, diaISO } from './formato'
-import { falando, rotuloVoz, transcrever } from './voz'
+import { acompanhar, andamento, falando, jaPassou, transcrever } from './voz'
 
 const AUDIO = /\.(webm|mp3|m4a|ogg|wav|flac|opus)$/i
 const FEITA = /\s*✅\s*(\d{4}-\d{2}-\d{2})?\s*$/
@@ -33,6 +33,41 @@ const opcoes = Facet.define<Opcoes, Opcoes>({ combine: (l) => l[0] })
 
 const SOBE = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 13V3M4 7l4-4 4 4"/></svg>'
 const DESCE = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3v10M4 9l4 4 4-4"/></svg>'
+
+const FALA = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.5v3M5 4v8M8 6v4M11 5h3M11 8h3M11 11h2"/></svg>'
+const CERTO = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>'
+
+/** O botão que passa o áudio para texto e, enquanto isso, conta em que pé está. */
+function botaoDeFala(nome: string, passar: () => void) {
+  const el = document.createElement('button')
+  el.type = 'button'
+  const icone = document.createElement('i')
+  const rotulo = document.createElement('span')
+  const lado = document.createElement('small')
+  el.append(icone, rotulo, lado)
+  el.onclick = passar
+  let antes = ''
+  const pintar = () => {
+    const a = andamento(nome)
+    const fase = a?.fase ?? (jaPassou(nome) ? 'feito' : 'parado')
+    const conta = a?.fase === 'baixando' || a?.fase === 'escrevendo'
+    const chave = `${fase} ${a?.pct} ${app.voz.pronta}`
+    if (chave === antes) return
+    antes = chave
+    el.className = `cm-voz ${fase}`
+    el.disabled = !!a
+    el.style.setProperty('--p', `${conta ? a.pct : 0}%`)
+    icone.innerHTML = fase === 'pronto' ? CERTO : FALA
+    rotulo.textContent = {
+      parado: tx('Passar para texto'), feito: tx('Passar de novo'), baixando: tx('Baixando a voz'), fila: tx('Na fila'),
+      escrevendo: tx('Escrevendo'), pronto: tx('Pronto'),
+    }[fase]
+    lado.textContent = conta ? `${a.pct}%` : fase === 'parado' && !app.voz.pronta ? tx('baixa 264 MB uma vez') : ''
+    el.title = a ? '' : tx('Escreve o que foi dito logo abaixo do áudio')
+  }
+  pintar()
+  return { el, soltar: acompanhar(nome, pintar) }
+}
 
 const MOLDURA = {
   audio: [tx('Subir áudio'), tx('Descer áudio'), tx('Tira o áudio da nota. O arquivo continua na pasta Anexos')],
@@ -107,16 +142,9 @@ class Anexo extends WidgetType {
     const { botao, onde } = moldura(view, caixa, eAudio ? 'audio' : 'foto')
     if (eAudio) {
       const { el, parar } = criarTocador(anexo(this.nome))
-      ;(caixa as HTMLElement & { parar?: () => void }).parar = parar
-      caixa.prepend(el)
-      const v = botao(rotuloVoz(), tx('Escreve o que foi dito logo abaixo do áudio'), () => {
-        v.disabled = true
-        void view.state.facet(opcoes).falar(this.nome).finally(() => {
-          v.disabled = false
-          v.textContent = rotuloVoz()
-        })
-      })
-      v.tabIndex = 0
+      const voz = botaoDeFala(this.nome, () => void view.state.facet(opcoes).falar(this.nome))
+      ;(caixa as HTMLElement & { parar?: () => void }).parar = () => (parar(), voz.soltar())
+      caixa.prepend(el, voz.el)
     } else {
       // Um GIF riscado perderia o movimento.
       const riscar = /\.gif$/i.test(this.nome) ? null : botao(tx('Riscar'), tx('Desenhar por cima da foto'), () => {
@@ -311,6 +339,8 @@ export function porFala(view: EditorView, nome: string, texto: string) {
     const i = l.text.indexOf(`![[${nome}`)
     if (i < 0) continue
     const fim = l.from + l.text.indexOf(']]', i) + 2
+    // Pedir de novo não repete o que já está escrito ali.
+    if (doc.sliceString(fim, fim + texto.length + 1) === `\n${texto}`) return avisar(tx('O texto já está embaixo do áudio'))
     return view.dispatch({ changes: { from: fim, insert: fim === l.to && n < doc.lines ? `\n${texto}` : `\n${texto}\n` } })
   }
   avisar(tx('Esse áudio saiu da nota, então o texto dele não entrou'))

@@ -104,6 +104,7 @@ Nomes de arquivo, pasta e valores do cabeçalho das notas (`status`, `como_foi`)
     node testes/momento.mjs <target>/debug/gamediary.exe
     node testes/caderno.mjs <target>/debug/gamediary.exe
     node testes/registrar.mjs <target>/debug/gamediary.exe
+    node testes/conversao.mjs <target>/debug/gamediary.exe <pasta com o modelo de voz>
 
 `momento`, `caderno` e `registrar` usam atalhos só deles, para não disputar com o Gamediary aberto. Rode os três um de cada vez: eles dividem a tela.
 Os que recebem o executável usam o app de verdade num diário temporário e com uma Steam de mentira. Antes, gere com `npx tauri build --debug --no-bundle`.
